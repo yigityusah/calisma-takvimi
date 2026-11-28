@@ -391,6 +391,9 @@ html.t-pas #splash{color:var(--mark)}
 #splash .spf{fill:var(--paper);animation:spFin .6s var(--ease) .18s both}
 html.theming body,html.theming .card,html.theming .box,html.theming .sum,html.theming .tabbar,html.theming .btn,html.theming .iconbtn{transition:background-color .35s,color .35s,border-color .35s}
 html.noanim *,html.noanim *::before,html.noanim *::after{animation:none!important;transition:none!important}
+
+.armed{background:var(--mark)!important;border-color:var(--mark)!important;color:var(--on)!important;animation:pop .3s var(--ease)}
+html.t-mono .armed{background:#D7263D!important;border-color:#D7263D!important;color:#fff!important}
 </style>
 </head><body>
 <script>(function(){
@@ -724,7 +727,7 @@ $('tasks').addEventListener('click',e=>{
   else if(a==='open'){openAdd(t);return}
   else if(a==='cpnext'){copyTo(t,addD(t.date,1));toast('Yarına kopyalandı')}
   else if(a==='mvnext'){const o=moveTo(t,addD(t.date,1));toast('Yarına taşındı',()=>{t.date=o;put(t);render()})}
-  else if(a==='del'){const old=del(id);toast('Görev silindi',()=>{put(old);render()})}
+  else if(a==='del'){if(!armDel(b))return;const old=del(id);toast('Görev silindi',()=>{put(old);render()})}
   render();
 });
 
@@ -766,6 +769,8 @@ document.addEventListener('pointerup',()=>{
 
 /* ---------- görev ekle / düzenle ---------- */
 let F=null; // form durumu
+function armDel(b){if(b.dataset.arm==='1')return true;b.dataset.arm='1';const t=b.textContent;b.textContent='Silinsin mi? Tekrar dokun';b.classList.add('armed');
+  clearTimeout(b._t);b._t=setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent=t;b.classList.remove('armed')}},3500);return false}
 let _sc=null;
 function openSheet(html){clearTimeout(_sc);const w=$('sheetwrap');w.classList.remove('closing');$('panel').innerHTML=html;w.hidden=false;document.body.style.overflow='hidden'}
 function closeSheet(){const w=$('sheetwrap');F=null;document.body.style.overflow='';if(w.hidden)return;
@@ -880,7 +885,7 @@ function wire(){
   if(F.edit){const t=()=>T[F.id];
     $('bcp').onclick=()=>{copyTo(t(),addD(t().date,1));closeSheet();render();toast('Yarına kopyalandı')};
     $('bmv').onclick=()=>{const x=t(),o=moveTo(x,addD(x.date,1));closeSheet();render();toast('Yarına taşındı',()=>{x.date=o;put(x);render()})};
-    $('bdel').onclick=()=>{const old=del(F.id);closeSheet();render();toast('Görev silindi',()=>{put(old);render()})};
+    $('bdel').onclick=e=>{if(!armDel(e.currentTarget))return;const old=del(F.id);closeSheet();render();toast('Görev silindi',()=>{put(old);render()})};
     if($('bres'))$('bres').onclick=()=>openDone(t());
     $('bcpd').onclick=()=>{const d=$('cpdate').value;if(!d){$('cpdate').focus();return}copyTo(t(),d);closeSheet();render();toast(nice(d)+' gününe kopyalandı')};
   }
