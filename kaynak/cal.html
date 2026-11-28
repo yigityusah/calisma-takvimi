@@ -461,7 +461,7 @@ function renderDay(){
     '<div class="sline num"><span>Çalışılan: <b>'+esc(fmt(dn))+'</b></span><span>Tamamlanan: <b>'+ts.filter(t=>t.done).length+'/'+ts.length+'</b> görev · <b>%'+pct+'</b></span>'+
     '<span class="'+(left<0?'over':'')+'">'+(left>=0?'Hedefe kalan: <b>'+esc(fmt(left))+'</b>':'Hedef aşıldı: <b class="over">'+esc(fmt(-left))+'</b>')+'</span></div>';
   $('lh').textContent=ts.length?ts.length+' görev':'Görevler';
-  if(!ts.length){$('tasks').innerHTML='<div class="empty">Bu güne görev yok.<br>Alttaki <b>+</b> ile ekle'+(edit?' ya da başka günden buraya sürükle':'')+'.</div>';return}
+  if(!ts.length){$('tasks').innerHTML='<div class="empty">Bu güne görev yok.<br>Sağ alttaki <b>+</b> ile ekle'+(edit?' ya da başka günden buraya sürükle':'')+'.</div>';return}
   $('tasks').innerHTML=ts.map(t=>'<div class="card cat-'+t.cat+(t.done?' done':'')+(edit?' edit':'')+'" data-id="'+t.id+'" style="--dc:'+dcolor(dkey(t))+'">'+
     (edit?'<button class="handle" aria-label="Sürükle">≡</button>':'')+
     '<button class="main" data-act="open"><span class="ck">'+CATS[t.cat]+(t.ders?' · '+esc(t.exam?t.exam+' '+t.ders:t.ders):'')+'</span><span class="ct">'+esc(t.title)+'</span><span class="cs">'+esc(subline(t))+'</span>'+names(t)+'</button>'+
