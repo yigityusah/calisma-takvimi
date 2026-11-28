@@ -39,7 +39,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .day.today .dd{border-color:var(--ink)}
 .day.cur .dd{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
 .day.full .dd::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--done)}
-.editing .week{position:sticky;top:env(safe-area-inset-top,0px);z-index:15;background:var(--paper);padding-block:6px;box-shadow:0 6px 10px -8px rgba(0,0,0,.35)}
+.editing .week,.dragmode .week{position:sticky;top:env(safe-area-inset-top,0px);z-index:15;background:var(--paper);padding-block:6px;box-shadow:0 6px 10px -8px rgba(0,0,0,.35)}
 .day.drop{background:var(--mark-soft);border-color:var(--mark)}
 .month{font-size:.8rem;color:var(--muted);text-align:center;margin-top:-6px}
 
@@ -415,10 +415,14 @@ html.t-mono .armed{background:#D7263D!important;border-color:#D7263D!important;c
   .calgrid{display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);column-gap:24px;align-items:start}
   .lcol,.rcol{display:flex;flex-direction:column;gap:12px;min-width:0}
   .lcol{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px)}
-  .editing .week{position:static}
+  .editing .week,.dragmode .week{position:static}
   .den{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.den>.dtop,.den>.seg,.den>.psum,.den>p,.den>.dbusy{grid-column:1/-1}
   .prog{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.prog>.psum{grid-column:1/-1}
 }
+
+.card.lifted{transform:scale(1.025);box-shadow:0 12px 28px -10px rgba(0,0,0,.45);transition:transform .16s var(--ease),box-shadow .16s;z-index:2}
+.lhint{font-size:.72rem;text-align:right;margin:0}.listh h3{white-space:nowrap}
+@media (max-width:380px){.lhint{display:none}}
 </style>
 
 <div id="splash" hidden aria-hidden="true"><svg viewBox="0 0 100 100"><defs><clipPath id="spc"><circle cx="50" cy="50" r="50"/></clipPath></defs><circle cx="50" cy="50" r="50" fill="currentColor"/><g clip-path="url(#spc)"><path class="spf" d="M25.20 66.36 C32.02 57.68 40.08 35.98 46.90 26.68 C49.38 24.20 52.48 24.82 54.34 27.92 C56.20 35.36 57.44 44.66 59.92 50.24 C62.40 55.20 64.88 58.30 67.98 60.16 C71.70 61.71 75.42 62.33 78.52 62.64 C73.56 64.19 65.50 65.43 57.44 65.74 C45.04 66.05 33.88 66.23 25.20 66.36 Z"/></g></svg></div>
@@ -436,10 +440,8 @@ html.t-mono .armed{background:#D7263D!important;border-color:#D7263D!important;c
       <section class="sum" id="sum"></section>
       </div>
       <div class="rcol">
-      <div class="listh"><h3 id="lh">Görevler</h3><button class="btn" id="editbtn">Düzenle</button></div>
+      <div class="listh"><h3 id="lh">Görevler</h3><span class="hint lhint">Basılı tut: menü · sürükle: taşı</span></div>
       <div id="carry"></div>
-      <div class="hint" id="edhint" hidden>Kartı ≡ tutamağından sürükle: listede sırasını değiştir ya da üstteki bir güne bırak. Bırakınca ne olacağını seç:
-        <span class="row" style="margin-top:6px"><button class="btn" id="dmMove">Taşı</button><button class="btn" id="dmCopy">Kopyala</button></span></div>
       <div class="tasks" id="tasks"></div>
       </div>
     </div>
@@ -649,8 +651,6 @@ function render0(){try{revBadge()}catch(e){}
   $('calview').hidden=view!=='cal';$('progview').hidden=view!=='prog';$('weekview').hidden=view!=='week';$('statview').hidden=view!=='stat';$('denview').hidden=view!=='den';
   if(view==='prog'){renderProg();return}if(view==='week'){renderWeekView();return}if(view==='stat'){renderStats();return}if(view==='den'){renderDen();return}
   renderWeek();renderDay();
-  $('calview').classList.toggle('editing',edit);$('editbtn').textContent=edit?'Bitti':'Düzenle';$('editbtn').classList.toggle('on',edit);$('edhint').hidden=!edit;
-  $('dmMove').classList.toggle('primary',dropMode==='move');$('dmCopy').classList.toggle('primary',dropMode==='copy');
 }
 
 /* ---------- görev işlemleri ---------- */
@@ -663,8 +663,6 @@ function moveTo(t,d){const o=t.date;t.date=d;t.order=nextOrder(d);put(t);return 
 $('days').onclick=e=>{const b=e.target.closest('.day');if(!b||drag)return;cur=b.dataset.d;render()};
 $('prev').onclick=()=>{weekStart=addD(weekStart,-7);cur=weekStart;render()};
 $('next').onclick=()=>{weekStart=addD(weekStart,7);cur=weekStart;render()};
-$('editbtn').onclick=()=>{edit=!edit;render()};
-$('dmMove').onclick=()=>{dropMode='move';render()};$('dmCopy').onclick=()=>{dropMode='copy';render()};
 document.querySelectorAll('.tb').forEach(b=>b.onclick=()=>{view=b.dataset.v;render();scrollTo({top:0})});
 $('setbtn').onclick=openSettings;$('bellbtn').onclick=openNotif;
 $('fab').onclick=()=>openAdd();
@@ -672,16 +670,21 @@ $('fab').onclick=()=>openAdd();
 $('month').addEventListener('click',e=>{if(e.target.id==='gotoday'){swipeDir=cur<today?1:-1;cur=today;weekStart=monday(today);buzz(6);render()}});
 (function(){let sx=0,sy=0,st=0,inWeek=false,ok=false;const cv=$('calview');
   cv.addEventListener('touchstart',e=>{ok=!edit&&e.touches.length===1&&!e.target.closest('input,select,textarea,.edtools');if(!ok)return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();inWeek=!!e.target.closest('.week')},{passive:true});
-  cv.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  cv.addEventListener('touchend',e=>{if(!ok)return;ok=false;if(lp.fired||drag)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
     if(Date.now()-st>700||Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx)*0.6)return;const dir=dx<0?1:-1;clearTimeout(lp.t);
     if(inWeek){weekStart=addD(weekStart,7*dir);cur=weekStart===monday(today)?today:weekStart}else{cur=addD(cur,dir);weekStart=monday(cur)}
     swipeDir=dir;render()},{passive:true})})();
-const lp={t:0,x:0,y:0,fired:false};
-$('tasks').addEventListener('pointerdown',e=>{if(edit||e.button>0)return;const c=e.target.closest('.card');if(!c||e.target.closest('.tick,.handle'))return;
-  lp.x=e.clientX;lp.y=e.clientY;lp.fired=false;clearTimeout(lp.t);lp.t=setTimeout(()=>{const t=T[c.dataset.id];if(!t)return;lp.fired=true;buzz(15);openQuick(t)},480)});
-['pointerup','pointercancel','pointerleave'].forEach(n=>$('tasks').addEventListener(n,()=>clearTimeout(lp.t)));
-$('tasks').addEventListener('pointermove',e=>{if(Math.abs(e.clientX-lp.x)+Math.abs(e.clientY-lp.y)>10)clearTimeout(lp.t)});
-addEventListener('scroll',()=>clearTimeout(lp.t),{passive:true});
+const lp={t:0,x:0,y:0,fired:false,armed:false,card:null,pid:0};
+$('tasks').addEventListener('pointerdown',e=>{if(e.button>0)return;const c=e.target.closest('.card');if(!c||e.target.closest('.tick'))return;
+  lp.x=e.clientX;lp.y=e.clientY;lp.fired=false;lp.armed=false;lp.card=c;lp.pid=e.pointerId;clearTimeout(lp.t);
+  lp.t=setTimeout(()=>{if(!c.isConnected)return;lp.fired=true;lp.armed=true;buzz(15);c.classList.add('lifted');try{c.setPointerCapture(lp.pid)}catch(x){}},450)});
+$('tasks').addEventListener('pointermove',e=>{const m=Math.abs(e.clientX-lp.x)+Math.abs(e.clientY-lp.y);
+  if(lp.armed&&!drag){if(m>8){lp.armed=false;lp.card.classList.remove('lifted');startDrag(lp.card)}return}
+  if(!lp.fired&&m>10)clearTimeout(lp.t)});
+$('tasks').addEventListener('pointerup',()=>{clearTimeout(lp.t);if(lp.armed){lp.armed=false;lp.card.classList.remove('lifted');const t=T[lp.card.dataset.id];if(t)openQuick(t)}});
+$('tasks').addEventListener('pointercancel',()=>{clearTimeout(lp.t);if(lp.armed){lp.armed=false;lp.card&&lp.card.classList.remove('lifted')}});
+$('tasks').addEventListener('touchmove',e=>{if(lp.armed||drag)e.preventDefault()},{passive:false});
+addEventListener('scroll',()=>{if(!lp.fired)clearTimeout(lp.t)},{passive:true});
 $('tasks').addEventListener('click',e=>{if(lp.fired){lp.fired=false;e.stopImmediatePropagation();e.preventDefault()}},true);
 $('tasks').addEventListener('contextmenu',e=>{if(e.target.closest('.card'))e.preventDefault()});
 function openQuick(t){const lbl=t.done?'Tamamlanmadı olarak işaretle':'Tamamla';
@@ -711,13 +714,9 @@ $('tasks').addEventListener('click',e=>{
 
 /* ---------- sürükle bırak ---------- */
 let drag=null;
-$('tasks').addEventListener('pointerdown',e=>{
-  const h=e.target.closest('.handle');if(!h||!edit)return;e.preventDefault();
-  const card=h.closest('.card'),r=card.getBoundingClientRect(),g=card.cloneNode(true);
+function startDrag(card){const r=card.getBoundingClientRect(),g=card.cloneNode(true);
   g.classList.add('ghost');g.style.width=r.width+'px';g.style.left=r.left+'px';g.style.top=r.top+'px';document.body.appendChild(g);
-  card.classList.add('dragging');drag={id:card.dataset.id,card,g,dx:e.clientX-r.left,dy:e.clientY-r.top,target:null};
-  h.setPointerCapture(e.pointerId);
-});
+  card.classList.add('dragging');$('calview').classList.add('dragmode');drag={id:card.dataset.id,card,g,dx:lp.x-r.left,dy:lp.y-r.top,target:null}}
 document.addEventListener('pointermove',e=>{
   if(!drag)return;
   const ay=e.clientY;if(ay<70)scrollBy(0,-12);else if(ay>innerHeight-110)scrollBy(0,12);
@@ -733,12 +732,11 @@ document.addEventListener('pointermove',e=>{
     const ins=document.createElement('div');ins.className='ins';cards[idx]?cards[idx].before(ins):$('tasks').appendChild(ins);drag.target={idx}}
 });
 document.addEventListener('pointerup',()=>{
-  if(!drag)return;const d=drag;drag=null;d.g.remove();d.card.classList.remove('dragging');
+  if(!drag)return;const d=drag;drag=null;d.g.remove();d.card.classList.remove('dragging');$('calview').classList.remove('dragmode');
   document.querySelectorAll('.day.drop').forEach(x=>x.classList.remove('drop'));document.querySelectorAll('.ins').forEach(x=>x.remove());
   const t=T[d.id];if(!t||!d.target)return render();
   if(d.target.day){
-    if(dropMode==='copy'){copyTo(t,d.target.day);toast(nice(d.target.day)+' gününe kopyalandı')}
-    else if(d.target.day!==t.date){const o=moveTo(t,d.target.day);toast(nice(d.target.day)+' gününe taşındı',()=>{t.date=o;put(t);render()})}
+    if(d.target.day!==t.date){const o=moveTo(t,d.target.day);toast(nice(d.target.day)+' gününe taşındı',()=>{t.date=o;put(t);render()})}
   }else{
     const ts=dayTasks(cur).filter(x=>x.id!==t.id);ts.splice(d.target.idx,0,t);ts.forEach((x,i)=>{if(x.order!==i){x.order=i;put(x)}});
   }
