@@ -772,6 +772,17 @@ function closeSheet(){const w=$('sheetwrap');F=null;document.body.style.overflow
   if(document.documentElement.classList.contains('noanim')){w.hidden=true;return}w.classList.add('closing');clearTimeout(_sc);_sc=setTimeout(()=>{w.hidden=true;w.classList.remove('closing')},190)}
 $('scrim').onclick=e=>{e.preventDefault()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheetwrap').hidden&&!$('sheetwrap').classList.contains('closing'))closeSheet()});
+/* ---------- geri tuşu (Android) ---------- */
+let _guard=false,_lastBack=0;
+function ensureGuard(){if(_guard)return;_guard=true;try{history.pushState({mk:'g'},'')}catch(e){}}
+addEventListener('pointerdown',ensureGuard,true);addEventListener('keydown',ensureGuard,true);
+addEventListener('popstate',()=>{_guard=false;const w=$('sheetwrap');
+  if(!w.hidden&&!w.classList.contains('closing')){closeSheet();ensureGuard();return}
+  if(document.getElementById('ghost')||document.querySelector('.ghost'))return;
+  if(edit){edit=false;render();ensureGuard();return}
+  if(view!=='cal'){view='cal';render();scrollTo({top:0});ensureGuard();return}
+  if(cur!==today){cur=today;weekStart=monday(cur);render();ensureGuard();return}
+  if(Date.now()-_lastBack>2500){_lastBack=Date.now();toast('Çıkmak için tekrar geri bas')}});
 
 function openAdd(task){
   F=task?{...task,refs:[...(task.refs||[])],edit:true,manual:true,speed:task.speed||S.speed}:{cat:S.last.cat||'sb',date:cur,refs:[],manual:false,note:'',speed:S.speed};
