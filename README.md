@@ -1,4 +1,4 @@
-# Çalışma Takvimi
+# Makoç
 
 YKS çalışma takvimi: görevler, soru bankası/video verileri, ilerleme, tekrar bildirimleri ve deneme analizi.
 Telefona uygulama gibi kurulur (Chrome → "Uygulamayı yükle"), internetsiz de açılır.

@@ -48,7 +48,7 @@ async function runProv(p,key,prompt,imgs,signal,log){
   if(p==='groq'){const ms=(getKeys().groqModel?[getKeys().groqModel]:await groqModels(key)).slice(0,2);if(!ms.length)throw new HErr(0,'görsel model yok');
     for(const m of ms){try{return {v:await oaChat('https://api.groq.com/openai/v1/chat/completions',key,m,prompt,imgs.slice(0,5),signal),m}}catch(e){if(e&&e.code==='cancelled')throw e;log.push('Groq '+m+': '+e.message)}}throw new HErr(0,'Groq olmadı')}
   if(p==='openrouter'){const ms=(getKeys().openrouterModel?[getKeys().openrouterModel]:await orModels()).slice(0,3);if(!ms.length)throw new HErr(0,'ücretsiz görsel model yok');
-    for(const m of ms){try{return {v:await oaChat('https://openrouter.ai/api/v1/chat/completions',key,m,prompt,imgs,signal,{'X-Title':'Calisma Takvimi'}),m}}catch(e){if(e&&e.code==='cancelled')throw e;log.push('OpenRouter '+m+': '+e.message)}}throw new HErr(0,'OpenRouter olmadı')}
+    for(const m of ms){try{return {v:await oaChat('https://openrouter.ai/api/v1/chat/completions',key,m,prompt,imgs,signal,{'X-Title':'Makoc'}),m}}catch(e){if(e&&e.code==='cancelled')throw e;log.push('OpenRouter '+m+': '+e.message)}}throw new HErr(0,'OpenRouter olmadı')}
   if(p==='openai'){const m=getKeys().openaiModel||'gpt-4.1-mini';return {v:await oaChat('https://api.openai.com/v1/chat/completions',key,m,prompt,imgs,signal),m}}}
 const AI={
   limits:async()=>{const k=getKeys();return PROV.some(([p])=>k[p])?{images:{maxCount:5,maxInputBytes:4e6,mediaTypes:['image/jpeg','image/png','image/webp']},modelTiers:['default','complex']}:{}},

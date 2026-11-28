@@ -8,7 +8,7 @@ head,body=cal[:i],cal[i:]
 shim=open('shim.js').read()
 if fb: shim=shim.replace('/*FBCFG*/null',json.dumps(json.load(open(fb))))
 base="""<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#17213A"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-title" content="Makoç"><meta name="application-name" content="Makoç"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0}img{max-width:100%}</style>
 """
 tail="""<script>window.SLIM_SET=l=>{SLIM=l;if(view==='den')render()};
