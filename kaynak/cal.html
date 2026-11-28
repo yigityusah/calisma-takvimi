@@ -1,7 +1,7 @@
 <title>Makoç</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600&family=Quicksand:wght@500;600;700&display=swap">
-<script>try{const d=JSON.parse(localStorage.getItem("calisma-takvimi-v1")||"{}").S||{},t=d.tema==="pas"?"pas":"mono",m=d.mod||"auto",dk=m==="d"||(m!=="l"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.className="t-"+t+" m-"+(dk?"d":"l")}catch(e){document.documentElement.className="t-mono m-l"}</script>
+<script>try{const d=JSON.parse(localStorage.getItem("calisma-takvimi-v1")||"{}").S||{},t=d.tema==="pas"?"pas":"mono",m=d.mod||"auto",dk=m==="d"||(m!=="l"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.className="t-"+t+" m-"+(dk?"d":"l")+(d.anim==="off"?" noanim":"")}catch(e){document.documentElement.className="t-mono m-l"}</script>
 <style>
 [hidden]{display:none!important}
 /* Layout: üstte hafta şeridi (optik form satırı gibi gün baloncukları), altında günün görev kartları; ekleme alt sayfa (sheet) olarak açılır */
@@ -357,8 +357,42 @@ html.t-pas .tabbar .tb[aria-selected="true"] svg{background:var(--mark-soft);bor
 .brand h1.wm{margin:0;line-height:0;color:var(--ink)}.brand h1.wm svg{height:26px;width:auto;display:block}
 html.t-pas .brand h1.wm{color:var(--mark)}
 .brand>div{gap:6px}
+
+/* ---------- animasyonlar (yalnız transform/opacity; GPU dostu) ---------- */
+@property --p{syntax:'<number>';inherits:false;initial-value:0}
+@keyframes ain{from{opacity:0;transform:translateY(10px)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes ringIn{from{--p:0}}
+@keyframes pop{0%{transform:scale(.55)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes halo{from{opacity:.85;transform:scale(1)}to{opacity:0;transform:scale(1.05)}}
+@keyframes down{to{transform:translateY(105%)}}
+@keyframes fadeOut{to{opacity:0}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,12px)}}
+@keyframes spPop{from{opacity:0;transform:scale(.6)}}
+@keyframes spFin{from{transform:translateY(46px)}}
+@keyframes spOut{to{opacity:0;visibility:hidden}}
+.ain{animation:ain .38s var(--ease) both;animation-delay:calc(var(--i,0)*38ms)}
+.ain .bar i{transform-origin:left;animation:grow .75s var(--ease) both;animation-delay:.12s}
+.ain .kring,.ain.kring{animation:ringIn 1s var(--ease) both;animation-delay:.1s}
+.card{position:relative}
+.justdone .tick{animation:pop .45s var(--ease)}
+.justdone::after{content:"";position:absolute;inset:-2px;border-radius:inherit;border:2px solid var(--done);pointer-events:none;animation:halo .8s ease-out forwards}
+#sheetwrap.closing .panel{animation:down .19s ease-in forwards}
+@media (min-width:760px){#sheetwrap.closing .panel{animation:fadeOut .16s ease-in forwards}}
+#sheetwrap.closing .scrim{animation:fadeOut .19s ease-in forwards}
+.badge.pop{animation:pop .45s var(--ease)}
+.toast:not([hidden]){animation:toastIn .26s var(--ease)}
+.tabbar .tb[aria-selected="true"] svg{animation:pop .32s var(--ease)}
+#splash{position:fixed;inset:0;z-index:100;background:var(--paper);display:grid;place-items:center;color:var(--ink);animation:spOut .28s ease .78s forwards}
+html.t-pas #splash{color:var(--mark)}
+#splash svg{width:92px;height:92px;animation:spPop .42s cubic-bezier(.2,.9,.3,1.25) both}
+#splash .spf{fill:var(--paper);animation:spFin .6s var(--ease) .18s both}
+html.theming body,html.theming .card,html.theming .box,html.theming .sum,html.theming .tabbar,html.theming .btn,html.theming .iconbtn{transition:background-color .35s,color .35s,border-color .35s}
+html.noanim *,html.noanim *::before,html.noanim *::after{animation:none!important;transition:none!important}
 </style>
 
+<div id="splash" hidden aria-hidden="true"><svg viewBox="0 0 100 100"><defs><clipPath id="spc"><circle cx="50" cy="50" r="50"/></clipPath></defs><circle cx="50" cy="50" r="50" fill="currentColor"/><g clip-path="url(#spc)"><path class="spf" d="M25.20 66.36 C32.02 57.68 40.08 35.98 46.90 26.68 C49.38 24.20 52.48 24.82 54.34 27.92 C56.20 35.36 57.44 44.66 59.92 50.24 C62.40 55.20 64.88 58.30 67.98 60.16 C71.70 61.71 75.42 62.33 78.52 62.64 C73.56 64.19 65.50 65.43 57.44 65.74 C45.04 66.05 33.88 66.23 25.20 66.36 Z"/></g></svg></div>
+<script>(function(){var e=document.getElementById("splash"),c=document.documentElement.classList;try{if(!sessionStorage.getItem("mk-sp")&&!c.contains("noanim")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){sessionStorage.setItem("mk-sp","1");e.hidden=false;setTimeout(function(){e.remove()},1100);return}}catch(x){}e.remove()})()</script>
 <div class="wrap">
   <div class="top">
     <div class="brand"><div><h1 class="wm" aria-label="Makoç"><svg aria-hidden="true" viewBox="40 -740 3933 980" fill="currentColor"><path transform="translate(0 0)" d="M63.25 0.0V-709.0H192L463.5 -298.25H403.25L674 -709H802.75V0.0H625.5V-412.5L653.75 -404.75L491 -160H375L213.0 -404.75L240.5 -412.5V0.0Z"/><path transform="translate(896 0)" d="M10.5 0.0 285.75 -709.0H458.75L731.25 0.0H544.25L339.0 -595.5H403.5L194 0ZM178.0 -123.75V-265.75H569.25V-123.75Z"/><path transform="translate(1668 0)" d="M493 0 225.25 -369.5 482.25 -709.0H699.75L406.75 -340.5V-404.25L710.5 0.0ZM63.25 0.0V-709.0H242V0Z"/><path fill-rule="evenodd" d="M2457.38 -354.50 a367.50 367.50 0 1 0 735.00 0 a367.50 367.50 0 1 0 -735.00 0 Z M2642.60 -234.28 C2692.72 -298.08 2751.96 -457.58 2802.09 -525.93 C2820.32 -544.16 2843.10 -539.60 2856.77 -516.82 C2870.45 -462.13 2879.56 -393.78 2897.79 -352.77 C2916.01 -316.31 2934.24 -293.52 2957.03 -279.85 C2984.37 -268.46 3011.71 -263.90 3034.50 -261.63 C2998.04 -250.23 2938.80 -241.12 2879.56 -238.84 C2788.42 -236.56 2706.39 -235.19 2642.60 -234.28 Z"/><path transform="translate(3261 0)" d="M406.75 11.5Q326.25 11.5 257.25 -16.0Q188.25 -43.5 136.5 -93.375Q84.75 -143.25 56.125 -210.25Q27.5 -277.25 27.5 -355.25Q27.5 -434.0 56.125 -500.625Q84.75 -567.25 136.125 -616.25Q187.5 -665.25 256.125 -692.875Q324.75 -720.5 405.25 -720.5Q488.75 -720.5 556.0 -694.0Q623.25 -667.5 673.5 -621.0L554.25 -501.0Q528.5 -529.0 491.5 -545.0Q454.5 -561.0 405.25 -561.0Q362.25 -561.0 326.375 -546.75Q290.5 -532.5 264.625 -505.375Q238.75 -478.25 224.375 -440.125Q210 -402 210.0 -355.25Q210.0 -307.75 224.375 -269.625Q238.75 -231.5 264.625 -204.375Q290.5 -177.25 326.375 -162.625Q362.25 -148.0 405.25 -148.0Q455 -148 492.75 -163.375Q530.5 -178.75 557.75 -207.5L677.75 -87.5Q626.0 -40.75 560.25 -14.625Q494.5 11.5 406.75 11.5ZM354.5 217.5Q313.0 217.5 284.625 208.125Q256.25 198.75 226.5 181.75L275.25 117.25Q289.25 126.5 304.5 131.5Q319.75 136.5 336.0 136.5Q354.5 136.5 362.25 130.625Q370.0 124.75 370.0 116.25Q370.0 107.5 359.125 101.25Q348.25 95.0 325.25 95.0H303.25L337.0 -11.75H426.75L399.0 61.75L353.0 23.5Q421.75 23.0 457.5 49.5Q493.25 76.0 493.25 120.5Q493.25 161.75 455.625 189.625Q418.0 217.5 354.5 217.5Z"/></svg></h1><span class="pill" id="save">Yükleniyor…</span></div></div>
@@ -427,11 +461,11 @@ const PALS={'mono-l':['#0A0A0A','#6B6B6B','#3A3A3A','#9A9A9A','#222222','#525252
  'pas-d':['#A8B4FF','#F7A1C4','#7FD8B4','#F7C98E','#BEAEF5','#8FD6E8','#F7B09A','#B4DB8A','#EDA6DC','#9EC2F5','#EBCB85','#F09A9A','#8EDDC0','#C8B6F2']};
 let PAL=PALS['mono-l'];
 function applyTheme(){const t=S.tema==='pas'?'pas':'mono',m=S.mod||'auto',dk=m==='d'||(m!=='l'&&matchMedia('(prefers-color-scheme: dark)').matches),r=document.documentElement;
-  r.className='t-'+t+' m-'+(dk?'d':'l');PAL=PALS[t+'-'+(dk?'d':'l')];const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=dk?'#000000':getComputedStyle(r).getPropertyValue('--paper').trim()}
+  r.className='t-'+t+' m-'+(dk?'d':'l')+(S.anim==='off'?' noanim':'');PAL=PALS[t+'-'+(dk?'d':'l')];const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=dk?'#000000':getComputedStyle(r).getPropertyValue('--paper').trim()}
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{applyTheme();render()})}catch(e){}
 function themeBox(){const sg=(id,opts,val)=>'<div class="seg" id="'+id+'">'+opts.map(([v,l])=>'<button data-v="'+v+'" aria-pressed="'+(v===val)+'">'+l+'</button>').join('')+'</div>';
-  return '<div class="box"><h3>Görünüm</h3>'+sg('thT',[['mono','Monokrom'],['pas','Pastel']],S.tema==='pas'?'pas':'mono')+sg('thM',[['auto','Otomatik'],['l','Aydınlık'],['d','Karanlık']],S.mod||'auto')+'<p class="hint" style="margin:0">Otomatik: telefonun açık/koyu moduna göre değişir.</p></div>'}
-function wireTheme(){[['thT','tema'],['thM','mod']].forEach(([id,k])=>$('panel').querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{S[k]=b.dataset.v;saveSettings();applyTheme();render();
+  return '<div class="box"><h3>Görünüm</h3>'+sg('thT',[['mono','Monokrom'],['pas','Pastel']],S.tema==='pas'?'pas':'mono')+sg('thM',[['auto','Otomatik'],['l','Aydınlık'],['d','Karanlık']],S.mod||'auto')+sg('thA',[['on','Animasyonlar açık'],['off','Kapalı']],S.anim==='off'?'off':'on')+'<p class="hint" style="margin:0">Otomatik: telefonun açık/koyu moduna göre değişir.</p></div>'}
+function wireTheme(){[['thT','tema'],['thM','mod'],['thA','anim']].forEach(([id,k])=>$('panel').querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{S[k]=b.dataset.v;saveSettings();const r=document.documentElement;r.classList.add('theming');applyTheme();if(S.anim!=='off')r.classList.add('theming');setTimeout(()=>r.classList.remove('theming'),450);render();
   $('panel').querySelectorAll('#'+id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b))}))}
 function dkey(t){return t.ders?(t.exam?t.exam+' '+t.ders:t.ders):''}
 function dcolor(k){if(!k)return 'var(--c-ser)';const keys=[...new Set([...SRC.map(s=>s.exam+' '+s.ders),...Object.keys(MUF)])];let i=keys.indexOf(k);
@@ -560,7 +594,13 @@ function renderProg(){
     const y=scrollY;setKM(g,k,f,o.man?null:iso(new Date()));toast(o.man?'İşaret kaldırıldı':f==='t'?k+' tamamlandı · tekrar başladı':'İşaretlendi');renderProg();revBadge();scrollTo({top:y})});
   $('progview').querySelectorAll('.arain input').forEach(i=>{i.onclick=e=>e.stopPropagation();i.onchange=()=>{const v=i.value.split(/[^0-9]+/).filter(Boolean).join(', ');i.value=v;S.ara={...(S.ara||{}),[i.dataset.ag]:v};saveSettings();revBadge();toast('Tekrar aralığı kaydedildi')}});
 }
-function render(){try{revBadge()}catch(e){}
+let _ak='',justDone=null;
+function render(){render0();const k=view+'|'+(view==='cal'?cur:'');if(k!==_ak){_ak=k;animIn()}
+  if(justDone){const c=document.querySelector('.card[data-id="'+justDone+'"]');justDone=null;if(c){c.classList.add('justdone');setTimeout(()=>c.classList.remove('justdone'),1000)}}}
+function animIn(){if(document.documentElement.classList.contains('noanim'))return;const root=$(view==='cal'?'calview':view+'view');if(!root)return;
+  let els=view==='cal'?[$('sum'),...$('tasks').children]:[...(root.children.length===1?root.firstElementChild.children:root.children)];els=els.filter(Boolean).slice(0,12);
+  els.forEach((e,i)=>{e.style.setProperty('--i',i);e.classList.add('ain')});setTimeout(()=>els.forEach(e=>e.classList.remove('ain')),1100)}
+function render0(){try{revBadge()}catch(e){}
   document.querySelectorAll('.tb').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
   $('calview').hidden=view!=='cal';$('progview').hidden=view!=='prog';$('weekview').hidden=view!=='week';$('statview').hidden=view!=='stat';$('denview').hidden=view!=='den';
   if(view==='prog'){renderProg();return}if(view==='week'){renderWeekView();return}if(view==='stat'){renderStats();return}if(view==='den'){renderDen();return}
@@ -633,10 +673,12 @@ document.addEventListener('pointerup',()=>{
 
 /* ---------- görev ekle / düzenle ---------- */
 let F=null; // form durumu
-function openSheet(html){$('panel').innerHTML=html;$('sheetwrap').hidden=false;document.body.style.overflow='hidden'}
-function closeSheet(){$('sheetwrap').hidden=true;document.body.style.overflow='';F=null}
+let _sc=null;
+function openSheet(html){clearTimeout(_sc);const w=$('sheetwrap');w.classList.remove('closing');$('panel').innerHTML=html;w.hidden=false;document.body.style.overflow='hidden'}
+function closeSheet(){const w=$('sheetwrap');F=null;document.body.style.overflow='';if(w.hidden)return;
+  if(document.documentElement.classList.contains('noanim')){w.hidden=true;return}w.classList.add('closing');clearTimeout(_sc);_sc=setTimeout(()=>{w.hidden=true;w.classList.remove('closing')},190)}
 $('scrim').onclick=e=>{e.preventDefault()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheetwrap').hidden)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheetwrap').hidden&&!$('sheetwrap').classList.contains('closing'))closeSheet()});
 
 function openAdd(task){
   F=task?{...task,refs:[...(task.refs||[])],edit:true,manual:true,speed:task.speed||S.speed}:{cat:S.last.cat||'sb',date:cur,refs:[],manual:false,note:'',speed:S.speed};
@@ -787,7 +829,7 @@ function openDone(t){
   const finish=()=>{if(saved)return;saved=true;
     try{const a=String($('dact').value||'').replace(/[^0-9]/g,'');const x=T[t.id]||t;x.done=true;x.actual=a===''?(+x.dk||0):parseInt(a,10);
       if(isDen){x.karne={d:+K.d||0,y:+K.y||0,b:+K.b||0,konu:K.konu}}
-      T[x.id]=x;closeSheet();render();put(x);toast('Tamamlandı · '+fmt(x.actual))}
+      T[x.id]=x;justDone=x.id;closeSheet();render();put(x);toast('Tamamlandı · '+fmt(x.actual))}
     catch(err){saved=false;toast('Kaydedilemedi: '+err.message)}};
   $('dsave').addEventListener('click',e=>{e.preventDefault();finish()});
   $('dact').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();finish()}});
@@ -888,7 +930,7 @@ function revList(){const dd=doneDates(),out=[];
   return out.sort((a,b)=>a.eff<b.eff?-1:1)}
 function rqList(){const o=[];Object.entries(S.rq||{}).forEach(([g,m])=>Object.entries(m||{}).forEach(([k,d])=>{if(d)o.push({g,k,d,plan:Object.values(T).find(t=>!t.done&&t.rev&&t.rev.g===g&&t.rev.k===k&&t.rev.s==='rq')?.date||null})}));return o}
 function setRQ(g,k,v){const m={...((S.rq||{})[g]||{})};if(v)m[k]=v;else delete m[k];S.rq={...(S.rq||{}),[g]:m};saveSettings()}
-function revBadge(){const td=iso(new Date()),n=revList().filter(r=>r.eff<=td&&!r.plan).length+rqList().filter(r=>!r.plan).length;const b=$('bellbadge');if(b){b.textContent=n;b.hidden=!n}}
+let _bn=-1;function revBadge(){const td=iso(new Date()),n=revList().filter(r=>r.eff<=td&&!r.plan).length+rqList().filter(r=>!r.plan).length;const b=$('bellbadge');if(b){b.textContent=n;b.hidden=!n;if(n!==_bn&&_bn>=0&&n>0){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}_bn=n}}
 function openNotif(){
   const today=iso(new Date()),L=revList(),due=L.filter(r=>r.eff<=today),soon=L.filter(r=>r.eff>today&&r.eff<=addD(today,7)),RQ=rqList();
   const dt=s=>parse(s).getDate()+' '+MN[parse(s).getMonth()].slice(0,3);
