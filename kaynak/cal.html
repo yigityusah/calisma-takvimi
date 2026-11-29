@@ -151,6 +151,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .f textarea{min-height:56px;resize:vertical}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ilist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ikh{padding:6px 12px;background:var(--paper);border-top:1px solid var(--line);font-size:.74rem;font-weight:600;color:var(--muted)}
 .ilh{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--paper);font-size:.82rem;font-weight:600;gap:8px}
 .ilh button{border:0;background:none;color:var(--mark);font-weight:600;font-size:.82rem}
 .it{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid var(--line);cursor:pointer}
@@ -1436,7 +1437,7 @@ function openAdd(task){
   if(!task)applyLast();
   drawForm();
 }
-function applyLast(){const L=S.last[F.cat];if(L)Object.assign(F,{exam:L.exam,ders:L.ders,konu:L.konu,kaynak:L.kaynak});}
+function applyLast(){const L=S.last[F.cat];if(L)Object.assign(F,{exam:L.exam,ders:L.ders,konu:L.all?'':L.konu,kaynak:L.kaynak,all:!!(L.all&&L.kaynak)});}
 function srcFor(){return SRC.filter(s=>s.type===F.cat&&!s.hidden)}
 function opts(arr,val,ph){return '<option value="">'+ph+'</option>'+arr.map(v=>'<option'+(v===val?' selected':'')+'>'+esc(v)+'</option>').join('')}
 const uniq=a=>[...new Set(a)];
@@ -1458,15 +1459,15 @@ function drawForm(){
     const derss=uniq(ss.filter(s=>s.exam===F.exam).map(s=>s.ders));if(F.exam&&!F.ders&&derss.length===1)F.ders=derss[0];
     const sd=ss.filter(s=>s.exam===F.exam&&s.ders===F.ders);
     const konus=uniq(sd.flatMap(s=>s.items.map(r=>r[0])));
-    const kays=uniq(sd.filter(s=>s.items.some(r=>r[0]===F.konu)).map(s=>s.name));if(F.konu&&!F.kaynak&&kays.length===1)F.kaynak=kays[0];
+    const kays=uniq(sd.filter(s=>F.all||!F.konu||s.items.some(r=>r[0]===F.konu)).map(s=>s.name));if(F.konu&&!F.all&&!F.kaynak&&kays.length===1)F.kaynak=kays[0];
     b+='<div class="g2"><div class="f"><label for="fexam">Sınav</label><select id="fexam" data-k="exam">'+opts(exams,F.exam,'Sınav seç')+'</select></div>'+
       '<div class="f"><label for="fders">Ders</label><select id="fders" data-k="ders"'+(F.exam?'':' disabled')+'>'+opts(derss,F.ders,F.exam?'Ders seç':'Önce sınav seç')+'</select></div></div>';
     b+='<button type="button" class="linkbtn" id="kaddf">+ Listede olmayan '+(F.cat==='sb'?'soru bankası':'video listesi')+' ekle</button>';
-    b+='<div class="f"><label for="fkonu">Konu</label><select id="fkonu" data-k="konu"'+(F.ders?'':' disabled')+'>'+konuOpts(F.exam+' '+F.ders,konus,F.konu,F.ders?'Konu seç':'Önce ders seç')+'</select></div>';
-    b+='<div class="f"><label for="fkay">Kaynak</label><select id="fkay" data-k="kaynak"'+(F.konu?'':' disabled')+'>'+opts(kays,F.kaynak,F.konu?'Kaynak seç':'Önce konu seç')+'</select></div>';
+    b+='<div class="f"><label for="fkonu">Konu</label><select id="fkonu" data-k="konu"'+(F.ders?'':' disabled')+'>'+konuOpts(F.exam+' '+F.ders,konus,F.konu,!F.ders?'Önce ders seç':F.kaynak?'Tümü (kitap sırasıyla)':'Konu seç ya da önce kaynağı seç')+'</select>'+(F.all&&F.kaynak?'<p class="hint" style="margin:0">Kitabın tüm testleri sırayla; seçtiğin testin konusu kendiliğinden yazılır.</p>':'')+'</div>';
+    b+='<div class="f"><label for="fkay">Kaynak</label><select id="fkay" data-k="kaynak"'+(F.ders?'':' disabled')+'>'+opts(kays,F.kaynak,F.ders?'Kaynak seç':'Önce ders seç')+'</select></div>';
     const src=sd.find(s=>s.name===F.kaynak);
-    if(src&&F.konu){
-      const st=itemStatus(),its=src.items.map((r,i)=>ITEM[src.id+'#'+i]).filter(it=>it.konu===F.konu);
+    if(src&&(F.konu||F.all)){
+      const st=itemStatus(),its=src.items.map((r,i)=>ITEM[src.id+'#'+i]).filter(it=>F.all||it.konu===F.konu);let pk=null;
       const own=new Set(F.edit?(T[F.id]?.refs||[]):[]);
       const nx=its.find(it=>!st[it.k]?.done&&!(st[it.k]?.plan&&!own.has(it.k)));
       b+='<div class="ilist"><div class="ilh"><span>'+(F.cat==='sb'?'Testler':'Videolar')+' · '+its.length+'</span><button id="selall">Tümünü seç</button></div>';
@@ -1474,6 +1475,7 @@ function drawForm(){
         const tag=s.done?'<span class="st d">Bitti</span>':(s.plan&&!own.has(it.k))?'<span class="st p">'+esc(parse(s.plan).getDate()+' '+MN[parse(s.plan).getMonth()].slice(0,3))+'</span>':(it===nx?'<span class="st nx">Sıradaki</span>':'');
         const m=F.cat==='sb'?esc(it.lv||it.tur)+' · s. '+esc(it.sayfa):VT[it.tur];
         const r=F.cat==='sb'?it.soru+' soru':fmt(itemMin(it,F.speed,true));
+        if(F.all&&it.konu!==pk){pk=it.konu;b+='<div class="ikh">'+esc(it.konu)+'</div>'}
         b+='<div class="it'+(s.done?' isdone':'')+(it===nx?' next':'')+'" '+(it===nx?'id="nextit"':'')+' role="checkbox" tabindex="0" aria-checked="'+on+'" data-ref="'+it.k+'"><span class="cb">'+CHECK+'</span><span><span class="n">'+esc(it.ad)+'</span>'+tag+'<br><span class="m">'+m+'</span></span><span class="r num">'+r+'</span></div>'});
       b+='</div>';
     }
@@ -1551,14 +1553,17 @@ function wire(){
   if($('rdel'))$('rdel').onclick=e=>{if(!armDel(e.currentTarget))return;delRut(F.rutEdit)};
   $('pb').querySelectorAll('select[data-k]').forEach(s=>s.onchange=e=>{
     const k=s.dataset.k;F[k]=e.target.value;const chain=['exam','ders','konu','kaynak'];chain.slice(chain.indexOf(k)+1).forEach(x=>{if(!(k==='konu'&&x==='kaynak'))F[x]=''});
-    if(k==='konu'){const sd=srcFor().filter(s=>s.exam===F.exam&&s.ders===F.ders&&s.name===F.kaynak);if(!sd.length||!sd[0].items.some(r=>r[0]===F.konu))F.kaynak=''}
+    if(k==='exam'||k==='ders')F.all=false;
+    if(k==='konu'){F.all=!F.konu&&!!F.kaynak;const sd=srcFor().filter(s=>s.exam===F.exam&&s.ders===F.ders&&s.name===F.kaynak);if(F.konu&&(!sd.length||!sd[0].items.some(r=>r[0]===F.konu)))F.kaynak=''}
+    if(k==='kaynak'&&(F.all||!F.konu)){F.all=!!F.kaynak;F.konu=''}
     F.refs=[];if(!F.edit)F.manual=false;drawForm()});
   $('pb').querySelectorAll('input[data-k],textarea[data-k]').forEach(i=>i.oninput=e=>{F[i.dataset.k]=e.target.value;if(i.dataset.k==='soru'&&!F.manual)drawFoot()});
   const rows=()=>[...$('pb').querySelectorAll('.it[data-ref]')];
-  const flip=el=>{const r=el.dataset.ref;if(F.cat==='den'){F.refs=[r];rows().forEach(x=>x.setAttribute('aria-checked',x===el));F.manual=false;drawFoot();return}const on=!F.refs.includes(r);on?F.refs.push(r):F.refs=F.refs.filter(x=>x!==r);el.setAttribute('aria-checked',on);F.manual=false;drawFoot()};
+  const flip=el=>{const r=el.dataset.ref;if(F.cat==='den'){F.refs=[r];rows().forEach(x=>x.setAttribute('aria-checked',x===el));F.manual=false;drawFoot();return}const on=!F.refs.includes(r);on?F.refs.push(r):F.refs=F.refs.filter(x=>x!==r);el.setAttribute('aria-checked',on);F.manual=false;if(F.all)autoKonu();drawFoot()};
+  const autoKonu=()=>{const ord=rows().map(x=>x.dataset.ref),f=F.refs.slice().sort((a,b)=>ord.indexOf(a)-ord.indexOf(b))[0];F.konu=f&&ITEM[f]?ITEM[f].konu:'';if($('fkonu'))$('fkonu').value=F.konu};
   rows().forEach(el=>{el.addEventListener('click',e=>{e.preventDefault();flip(el)});el.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip(el)}})});
   if($('selall'))$('selall').onclick=()=>{const all=rows(),any=all.some(el=>el.getAttribute('aria-checked')!=='true');
-    all.forEach(el=>el.setAttribute('aria-checked',any));F.refs=any?all.map(el=>el.dataset.ref):[];F.manual=false;drawFoot()};
+    all.forEach(el=>el.setAttribute('aria-checked',any));F.refs=any?all.map(el=>el.dataset.ref):[];F.manual=false;if(F.all)autoKonu();drawFoot()};
   if(F.edit){const t=()=>T[F.id];
     $('bcp').onclick=()=>{copyTo(t(),addD(t().date,1));closeSheet();render();toast('Yarına kopyalandı')};
     $('bmv').onclick=()=>{const x=t(),o=moveTo(x,addD(x.date,1));closeSheet();render();toast('Yarına taşındı',()=>{x.date=o;put(x);render()})};
@@ -1580,11 +1585,12 @@ function saveForm(){
     order:F.edit&&T[F.id]?.date===F.date?T[F.id].order:nextOrder(F.date)};
   if(F.edit&&T[F.id]){const o=T[F.id];if(o.actual!=null)t.actual=o.actual;if(o.karne)t.karne=o.karne;if(o.res){const r2=Object.fromEntries(Object.entries(o.res).filter(([r])=>F.refs.includes(r)));if(Object.keys(r2).length){t.res=r2;t.dy=Object.values(r2).reduce((a,v)=>({d:a.d+v.d,y:a.y+v.y,b:a.b+v.b}),{d:0,y:0,b:0})}}else if(o.dy)t.dy=o.dy;if(o.rev)t.rev=o.rev;if(o.seen&&F.cat==='video'){const sn=o.seen.filter(r=>F.refs.includes(r));if(sn.length)t.seen=sn}}
   if(F.rev){t.rev=F.rev;if(F.rev.s==='rq')setRQ(F.rev.g,F.rev.k,null)}
-  if(isSrc){Object.assign(t,{exam:F.exam,ders:F.ders,konu:F.konu,kaynak:F.kaynak,refs:F.refs.slice(),title:F.konu,soru:its.reduce((a,it)=>a+(it.soru||0),0)});
+  if(isSrc){const ks=uniq(its.map(it=>it.konu)),kn=F.konu||ks[0]||'';
+    Object.assign(t,{exam:F.exam,ders:F.ders,konu:kn,kaynak:F.kaynak,refs:F.refs.slice(),title:ks.length>2?ks[0]+' + '+(ks.length-1)+' konu':ks.length===2&&F.all?ks.join(' + '):kn,soru:its.reduce((a,it)=>a+(it.soru||0),0)});
     if(F.cat==='video'){t.speed=F.speed;S.speed=F.speed}
     if(F.cat==='sb')t.est=Math.round(its.reduce((a,it)=>a+itemMin(it,0,true),0));
     if(F.cat==='video')t.est=Math.round(its.reduce((a,it)=>a+itemMin(it,F.speed,true),0));
-    S.last[F.cat]={exam:F.exam,ders:F.ders,konu:F.konu,kaynak:F.kaynak}}
+    S.last[F.cat]={exam:F.exam,ders:F.ders,konu:F.all?'':F.konu,kaynak:F.kaynak,all:!!F.all}}
   else if(denIt){Object.assign(t,{title:denIt.ad,exam:F.exam,ders:F.ders,kaynak:F.kaynak,soru:denIt.soru||0,refs:[denIt.k]});S.last.den={exam:F.exam,ders:F.ders,kaynak:F.kaynak};
     const o=F.edit&&T[F.id];if(o&&o.karne&&o.karne.qs&&(o.refs||[])[0]!==denIt.k){t.karne={...o.karne};delete t.karne.qs}}
   else if(F.cat==='gd'){const ex=F.exam==='AYT'?'AYT':'TYT';Object.assign(t,{title:(F.title||'').trim()||ex+' Genel Deneme',exam:ex,ders:'',soru:ex==='AYT'?80:120,refs:[]});S.last.gd={exam:ex};
