@@ -77,7 +77,7 @@ function pdfLines(items,tol){tol=tol||2.5;const rows=[];[...items].sort((a,b)=>b
   rows.forEach(r=>r.its.sort((a,b)=>a.x-b.x));return rows.sort((a,b)=>b.y-a.y)}
 const joinIts=a=>a.reduce((t,i,k)=>t+(k&&i.x-(a[k-1].x+(a[k-1].w||0))>1.5?' ':'')+i.s,'').replace(/\s+/g,' ').trim();
 const isNum=s=>/^\d+([.,]\d+)?$/.test(s);
-const cx=it=>it.x+(it.w||0)/2;
+const icx=it=>it.x+(it.w||0)/2;
 const DERS_ALIAS={'türkçe':'Türkçe','tyt-türkçe':'Türkçe','matematik':'Matematik','temel matematik':'Matematik','geometri':'Geometri','tarih':'Tarih','coğrafya':'Coğrafya','felsefe':'Felsefe',
   'din kültürü':'Din Kültürü','din kültürü ve ahlak bilgisi':'Din Kültürü','fizik':'Fizik','kimya':'Kimya','biyoloji':'Biyoloji'};
 const GRP={TYT:{'Türkçe':'TYT Türkçe','Matematik':'TYT Matematik','Geometri':'TYT-AYT Geometri','Tarih':'TYT Tarih','Coğrafya':'TYT Coğrafya','Felsefe':'TYT Felsefe','Din Kültürü':'TYT Din Kültürü','Fizik':'TYT Fizik','Kimya':'TYT Kimya','Biyoloji':'TYT Biyoloji'},
@@ -96,20 +96,20 @@ function parseKarnePdf(pages){
   /* ders analizi tablosu */
   pages.forEach((P,pi)=>{const rows=pdfLines(P.items);let H=null;
     for(const r of rows){const ss=r.its.map(i=>trl(i.s));
-      if(!H){if(ss.includes('soru')&&ss.includes('doğru')&&ss.includes('yanlış')&&ss.includes('boş')){H={};r.its.forEach(i=>{const k=trl(i.s);if(['soru','doğru','yanlış','boş','net'].includes(k))H[k]=cx(i)})}continue}
-      const nums=r.its.filter(i=>isNum(i.s.trim())),name=r.its.filter(i=>!isNum(i.s.trim())&&cx(i)<H.soru-15).map(i=>i.s.trim()).join(' ');
+      if(!H){if(ss.includes('soru')&&ss.includes('doğru')&&ss.includes('yanlış')&&ss.includes('boş')){H={};r.its.forEach(i=>{const k=trl(i.s);if(['soru','doğru','yanlış','boş','net'].includes(k))H[k]=icx(i)})}continue}
+      const nums=r.its.filter(i=>isNum(i.s.trim())),name=r.its.filter(i=>!isNum(i.s.trim())&&icx(i)<H.soru-15).map(i=>i.s.trim()).join(' ');
       if(!nums.length){if(Object.keys(out.dersler).length)break;continue}
-      if(!name)continue;const o={};nums.forEach(i=>{let best=null,bd=1e9;Object.entries(H).forEach(([k,x])=>{const d=Math.abs(cx(i)-x);if(d<bd){bd=d;best=k}});if(bd<22&&o[best]==null)o[best]=nTr(i.s.trim())});
+      if(!name)continue;const o={};nums.forEach(i=>{let best=null,bd=1e9;Object.entries(H).forEach(([k,x])=>{const d=Math.abs(icx(i)-x);if(d<bd){bd=d;best=k}});if(bd<22&&o[best]==null)o[best]=nTr(i.s.trim())});
       if(o.soru!=null)out.dersler[name]={soru:o.soru,d:o['doğru']||0,y:o['yanlış']||0,b:o['boş']||0,net:o.net};
       if(/^toplam$/i.test(trl(name)))break}});
   /* konu analizi: her sayfada "No Konu DC ÖC SO" başlıkları, sütun sütun */
   pages.forEach((P,pi)=>{const rows=pdfLines(P.items),hdr=rows.find(r=>{const ss=r.its.map(i=>trl(i.s));return ss.filter(s=>s==='no').length&&ss.includes('dc')&&ss.includes('öc')});if(!hdr)return;
     const Ns=hdr.its.filter(i=>trl(i.s)==='no').sort((a,b)=>a.x-b.x);
-    Ns.forEach((N,bi)=>{const x0=N.x-6,x1=bi<Ns.length-1?Ns[bi+1].x-6:1e9,inB=i=>i.x>=x0&&i.x<x1,hs=hdr.its.filter(inB),h=k=>{const it=hs.find(i=>trl(i.s)===k);return it?cx(it):null};
+    Ns.forEach((N,bi)=>{const x0=N.x-6,x1=bi<Ns.length-1?Ns[bi+1].x-6:1e9,inB=i=>i.x>=x0&&i.x<x1,hs=hdr.its.filter(inB),h=k=>{const it=hs.find(i=>trl(i.s)===k);return it?icx(it):null};
       const DC=h('dc'),OC=h('öc'),SO=h('so');if(DC==null||OC==null)return;
       const its=P.items.filter(i=>inB(i)&&i.y<hdr.y-1),bl=pdfLines(its);let sec=null;
       bl.forEach(r=>{const f=r.its[0],t0=f.s.trim();
-        if(/^\d{1,3}$/.test(t0)&&f.x<DC-20){const no=+t0,near=(x,re)=>{const c=r.its.filter(i=>i!==f&&re.test(i.s.trim())&&Math.abs(cx(i)-x)<7);return c.length?c[0].s.trim():''};
+        if(/^\d{1,3}$/.test(t0)&&f.x<DC-20){const no=+t0,near=(x,re)=>{const c=r.its.filter(i=>i!==f&&re.test(i.s.trim())&&Math.abs(icx(i)-x)<7);return c.length?c[0].s.trim():''};
           const dc=near(DC,/^[A-EİI]$/),oc=near(OC,/^[A-E*]$/),so=SO!=null?near(SO,/^[+\-−]$/):'',konu=joinIts(r.its.filter(i=>i!==f&&i.x<DC-6));
           if(sec)out.q.push({sec,no,konu,dc,oc,so:so==='+'?'d':so?'y':oc?(oc===dc?'d':'y'):'b'})}
         else{const d=dersOf(joinIts(r.its));if(d)sec=d}})})});
@@ -126,11 +126,11 @@ function karneToDen(K){const ex=K.exam,G=GRP[ex],g={},un=[];
   if(mt)put(G['Matematik'],D[mt]);else if(m){const a=D[m],b2=ge?D[ge]:{d:0,y:0,b:0};put(G['Matematik'],{d:a.d+b2.d,y:a.y+b2.y,b:a.b+b2.b})}
   Object.keys(D).forEach(k=>{const d=dersOf(k);if(!d||d==='Matematik'||d==='Geometri')return;if(ex==='TYT'&&/^ayt/.test(trl(k)))return;put(G[d],D[k])});
   /* konu analizi: yanlış ve boşlar */
-  const per={};K.q.forEach(q=>{const grp=G[q.sec];if(!grp)return;const p=per[grp]||(per[grp]={d:0,y:0,b:0});p[q.so]++;if(q.so==='d')return;
-    const k=kmap(grp,q.konu);g[grp]=g[grp]||{d:null,y:null,b:null,k:{}};const key=k||'Diğer',a=g[grp].k[key]||(g[grp].k[key]=[0,0]);a[q.so==='y'?0:1]++;if(!k)un.push({grp,konu:q.konu.replace(/\u0000/g,'·'),so:q.so,no:q.no})});
+  const per={};K.q.forEach(q=>{const grp=G[q.sec];if(!grp)return;const p=per[grp]||(per[grp]={d:0,y:0,b:0});p[q.so]++;
+    const k=kmap(grp,q.konu);g[grp]=g[grp]||{d:null,y:null,b:null,k:{}};const Q=g[grp].q||(g[grp].q={});if(k||q.so!=='d')Q[k||'Diğer']=(Q[k||'Diğer']||0)+1;if(q.so==='d')return;
+    const key=k||'Diğer',a=g[grp].k[key]||(g[grp].k[key]=[0,0]);a[q.so==='y'?0:1]++;if(!k)un.push({grp,konu:q.konu.replace(/\u0000/g,'·'),so:q.so,no:q.no})});
   /* ders analizi yoksa soru sorudan say (matematik testi geometri dahil) */
   const pg=per['TYT-AYT Geometri'],pm=per[G['Matematik']];if(pg&&pm&&!mt&&!m)['d','y','b'].forEach(f=>pm[f]+=pg[f]);
   Object.entries(per).forEach(([grp,p])=>{if(grp==='TYT-AYT Geometri')return;if(g[grp]&&g[grp].d==null)Object.assign(g[grp],p)});
   if(g['TYT-AYT Geometri'])Object.assign(g['TYT-AYT Geometri'],{d:null,y:null,b:null});
   return {g,un}}
-if(typeof module!=='undefined')module.exports={parseKarnePdf,karneToDen,kmap,titleTr,trl,KMAP};
