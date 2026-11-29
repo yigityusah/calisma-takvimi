@@ -578,6 +578,16 @@ html.t-mono.m-l{--mtx:#FFFFFF}html.t-mono.m-d{--mtx:#0D0D0D}html.t-pas{--mtx:var
 details.sub{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}details.sub>summary{cursor:pointer;font-size:.85rem;font-weight:600;color:var(--muted);padding:4px 0}
 .qa .qrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qa .btn{text-align:center}
 .qlab{font-size:.76rem;color:var(--muted);margin:4px 0 -4px}
+
+.tlist .vrow{grid-template-columns:34px minmax(0,1fr) 0}
+.dystep{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;background:var(--paper)}
+.dyh{display:flex;flex-direction:column;gap:1px}.dyh b{font-size:.9rem;overflow-wrap:anywhere}.dyh .m{font-size:.74rem;color:var(--muted)}
+.dynav{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
+.dychips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.dyc{min-width:38px;border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:9px;padding:5px 8px;font-weight:700;font-size:.82rem;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.dyc small{font-size:.62rem;font-weight:600}.dyc.ok{color:var(--ink);border-color:var(--done)}.dyc.cur{outline:2px solid var(--ink);outline-offset:1px;color:var(--ink)}
+.dysum{display:flex;flex-direction:column;gap:2px;margin-top:8px;font-size:.88rem}.dysum .m{font-size:.76rem;color:var(--muted)}
+.sbdy #dym{margin-top:2px}
 </style>
 </head><body>
 <script>(function(){
@@ -915,8 +925,9 @@ function missMap(){const m={},add=(g,k,n)=>{if(n>0)m[g+'|'+k]=(m[g+'|'+k]||0)+n}
   Object.values(D).forEach(x=>Object.entries(x.g||{}).forEach(([g,o])=>Object.entries(o.k||{}).forEach(([k,v])=>add(g,k,(+v[0]||0)+(+v[1]||0)))));
   Object.values(T).forEach(t=>{if(t.cat==='den'&&t.done&&t.karne&&t.karne.konu)Object.entries(t.karne.konu).forEach(([k,v])=>add(t.exam+' '+t.ders,k,+v||0))});return m}
 /* soru bankası testlerinde girilen doğru/yanlış: konu başına toplam */
-function accMap(){const m={};Object.values(T).forEach(t=>{if(t.cat!=='sb'||!t.done||!t.dy)return;const g=t.exam+' '+t.ders,ix=(MK[g]||{})[t.konu];if(!ix)return;
-  ix.forEach(i=>{const o=m[g+'|'+i]||(m[g+'|'+i]={d:0,y:0,b:0});o.d+=+t.dy.d||0;o.y+=+t.dy.y||0;o.b+=+t.dy.b||0})});return m}
+function accMap(){const m={},add=(g,konu,v)=>{const ix=(MK[g]||{})[konu];if(!ix)return;ix.forEach(i=>{const o=m[g+'|'+i]||(m[g+'|'+i]={d:0,y:0,b:0});o.d+=+v.d||0;o.y+=+v.y||0;o.b+=+v.b||0})};
+  Object.values(T).forEach(t=>{if(t.cat!=='sb'||!t.done)return;const g=t.exam+' '+t.ders;
+    if(t.res)Object.entries(t.res).forEach(([r,v])=>{const it=ITEM[r];add(g,it?it.konu:t.konu,v)});else if(t.dy)add(g,t.konu,t.dy)});return m}
 const accR=a=>a&&(a.d+a.y+a.b)>0?a.d/(a.d+a.y+a.b):null;
 const accLow=a=>a&&(a.d+a.y+a.b)>=10&&accR(a)<.6;
 function progG(g,st,dd,MM,AC){const M=MUF[g],map=MK[g]||{},KS=konuStat(g,dd),ss=SRC.filter(s=>!s.hidden&&s.exam+' '+s.ders===g);AC=AC||accMap();
@@ -1071,7 +1082,7 @@ function delRut(rid){const r=(S.rut||{})[rid];if(!r)return;const sk=(S.rskip||{}
   {const k={...S.rut};delete k[rid];S.rut=k}if(S.rskip){const k={...S.rskip};delete k[rid];S.rskip=k}saveSettings();closeSheet();render();
   toast('Rutin silindi'+(gone.length?' · '+gone.length+' gelecek görev kaldırıldı':''),()=>{S.rut={...(S.rut||{}),[rid]:r};if(sk)S.rskip={...(S.rskip||{}),[rid]:sk};saveSettings();gone.forEach(t=>{T[t.id]=t;saveTask(t)});_rutEnd='';render()})}
 function nextOrder(d){const ts=dayTasks(d);return ts.length?Math.max(...ts.map(t=>t.order??0))+1:0}
-function copyTo(t,d){const n={...t,id:uid(),date:d,done:false,order:nextOrder(d)};delete n.seen;delete n.actual;delete n.karne;delete n.dy;delete n.rid;delete n.rdate;put(n);return n}
+function copyTo(t,d){const n={...t,id:uid(),date:d,done:false,order:nextOrder(d)};delete n.seen;delete n.actual;delete n.karne;delete n.dy;delete n.res;delete n.rid;delete n.rdate;put(n);return n}
 function moveTo(t,d){const o=t.date;t.date=d;t.order=nextOrder(d);put(t);return o}
 
 $('days').onclick=e=>{const b=e.target.closest('.day');if(!b||drag)return;cur=b.dataset.d;render()};
@@ -1473,7 +1484,7 @@ function saveForm(){
   const its=F.refs.map(r=>ITEM[r]).filter(Boolean);
   const t={id:F.id||uid(),date:F.date||cur,cat:F.cat,done:F.edit?!!T[F.id]?.done:false,note:F.note||'',dk:+F.dk||0,
     order:F.edit&&T[F.id]?.date===F.date?T[F.id].order:nextOrder(F.date)};
-  if(F.edit&&T[F.id]){const o=T[F.id];if(o.actual!=null)t.actual=o.actual;if(o.karne)t.karne=o.karne;if(o.dy)t.dy=o.dy;if(o.rev)t.rev=o.rev;if(o.seen&&F.cat==='video'){const sn=o.seen.filter(r=>F.refs.includes(r));if(sn.length)t.seen=sn}}
+  if(F.edit&&T[F.id]){const o=T[F.id];if(o.actual!=null)t.actual=o.actual;if(o.karne)t.karne=o.karne;if(o.res){const r2=Object.fromEntries(Object.entries(o.res).filter(([r])=>F.refs.includes(r)));if(Object.keys(r2).length){t.res=r2;t.dy=Object.values(r2).reduce((a,v)=>({d:a.d+v.d,y:a.y+v.y,b:a.b+v.b}),{d:0,y:0,b:0})}}else if(o.dy)t.dy=o.dy;if(o.rev)t.rev=o.rev;if(o.seen&&F.cat==='video'){const sn=o.seen.filter(r=>F.refs.includes(r));if(sn.length)t.seen=sn}}
   if(F.rev){t.rev=F.rev;if(F.rev.s==='rq')setRQ(F.rev.g,F.rev.k,null)}
   if(isSrc){Object.assign(t,{exam:F.exam,ders:F.ders,konu:F.konu,kaynak:F.kaynak,refs:F.refs.slice(),title:F.konu,soru:its.reduce((a,it)=>a+(it.soru||0),0)});
     if(F.cat==='video'){t.speed=F.speed;S.speed=F.speed}
@@ -1498,11 +1509,17 @@ function openDone(t){
     vTo=(()=>{const n=addD(t.date,1);return n<today?today:n})(),vLbl=vTo===today?'Bugüne':vTo===addD(today,1)?'Yarına':nice(vTo)+' gününe';let vMode='mv';
   const vPart=()=>{if(!vSplit)return +t.dk||0;const sp=t.speed||S.speed,sn=new Set(t.seen),raw=f=>t.refs.filter(f).map(r=>ITEM[r]).filter(Boolean).reduce((a,it)=>a+it.sn/60/sp,0),r1=raw(r=>sn.has(r)),r2=raw(r=>!sn.has(r));
     return Math.max(1,Math.round((+t.dk||0)*r1/((r1+r2)||1)))};let actEd=false;
-  const K={d:'',y:'',b:'',konu:{},...(t.karne?JSON.parse(JSON.stringify(t.karne)):{})};K.konu=K.konu||{};const isSB=t.cat==='sb',DY={d:'',y:'',...(t.dy||{})};
+  const K={d:'',y:'',b:'',konu:{},...(t.karne?JSON.parse(JSON.stringify(t.karne)):{})};K.konu=K.konu||{};const isSB=t.cat==='sb',sbR=isSB?(t.refs||[]).filter(r=>ITEM[r]):[],sel=new Set(sbR),RES={},pick=isSB&&sbR.length>1&&!t.done;
+  Object.entries(t.res||{}).forEach(([r,v])=>RES[r]={d:String(v.d),y:String(v.y)});
+  let dyM='tek';try{dyM=localStorage.getItem('mk-dym')||'tek'}catch(e){}if(t.dy&&!t.res)dyM='top';
+  let TOP={d:t.dy&&!t.res?String(t.dy.d):'',y:t.dy&&!t.res?String(t.dy.y):''},stp=0,sMode='mv';
+  const selL=()=>sbR.filter(r=>sel.has(r)),tq=r=>(ITEM[r]&&ITEM[r].soru)||0,sbRaw=rs=>rs.map(r=>ITEM[r]).filter(Boolean).reduce((a,it)=>a+itemMin(it,0,true),0),
+    sbPart=()=>{const all=sbRaw(sbR),s1=sbRaw(selL());return Math.max(1,Math.round((+t.dk||0)*(all?s1/all:1)))},fmtN=n=>String(Math.round(n*100)/100).replace('.',','),
+    resOf=r=>{const v=RES[r];if(!v||(v.d===''&&v.y===''))return null;const d=Math.max(0,parseInt(v.d,10)||0),y=Math.max(0,parseInt(v.y,10)||0);return {d,y,b:Math.max(0,tq(r)-d-y)}};
   let b='<div class="f"><label>'+esc(CATS[t.cat])+'</label><div class="ct">'+esc(t.title)+'</div><div class="cs">'+esc(subline(t))+'</div></div>'+
-    '<div class="f"><label for="dact">Bitirme süren (dk)</label><input id="dact" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="'+(t.actual!=null?t.actual:vPart())+'"></div>';
-  if(isSB)b+='<div class="f sbdy"><label>Doğru ve yanlış sayın <span class="m">(isteğe bağlı)</span></label><div class="dyb dy2"><div class="f"><label for="sd">Doğru</label><input id="sd" type="number" min="0" inputmode="numeric" value="'+esc(DY.d)+'"></div>'+
-    '<div class="f"><label for="sy">Yanlış</label><input id="sy" type="number" min="0" inputmode="numeric" value="'+esc(DY.y)+'"></div></div><p class="hint" id="sdh" style="margin:0"></p></div>';
+    '<div class="f"><label for="dact">Bitirme süren (dk)</label><input id="dact" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="'+(t.actual!=null?t.actual:isSB?sbPart():vPart())+'"></div>';
+  if(pick)b+='<div class="f"><label>Çözdüğün testler <span class="m">(çözmediğinin işaretini kaldır)</span></label><div class="ilist tlist" id="tlist"></div><div id="trest"></div></div>';
+  if(isSB)b+='<div class="f sbdy"><label>Doğru / yanlış <span class="m">(isteğe bağlı)</span></label><div class="seg" id="dym">'+[['tek','Test test'],['top','Toplu'],['yok','Girme']].map(([v,l])=>'<button data-m="'+v+'" aria-pressed="'+(dyM===v)+'">'+l+'</button>').join('')+'</div><div id="dybox"></div></div>';
   if(isDen){
     b+='<div class="dyb"><div class="f"><label for="kd">Doğru</label><input id="kd" type="number" min="0" inputmode="numeric" value="'+esc(K.d)+'"></div>'+
       '<div class="f"><label for="ky">Yanlış</label><input id="ky" type="number" min="0" inputmode="numeric" value="'+esc(K.y)+'"></div>'+
@@ -1526,23 +1543,62 @@ function openDone(t){
       const d=bt?+bt.dataset.d:1;K.konu[k]=Math.max(0,(K.konu[k]||0)+d);if(!K.konu[k])delete K.konu[k];upd()};upd()}
   const vHint=()=>{if($('vsh'))$('vsh').textContent=vMode==='mv'?'Bu görev izlediğin '+vs+' videoyla tamamlanır; kalan '+(vr-vs)+' video '+(vTo===today?'bugün':vTo===addD(today,1)?'yarın':nice(vTo))+' için yeni görev olur.':'Görevdeki '+vr+' videonun hepsi izlendi sayılır.'};
   if(vSplit){vHint();$('vsplit').onclick=e=>{const bt=e.target.closest('button');if(!bt)return;vMode=bt.dataset.v;$('vsplit').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===bt));vHint();if(!actEd)$('dact').value=vMode==='mv'?vPart():(+t.dk||0)};$('dact').addEventListener('input',()=>{actEd=true})}
-  const dyRead=()=>{const d=String($('sd').value).trim(),y=String($('sy').value).trim();if(d===''&&y==='')return null;const D=Math.max(0,parseInt(d,10)||0),Y=Math.max(0,parseInt(y,10)||0);return {d:D,y:Y,b:Math.max(0,(+t.soru||0)-D-Y)}};
-  const dyHint=()=>{if(!isSB)return;const v=dyRead(),q=+t.soru||0;$('sdh').textContent=!v?'Girersen bu konunun başarı yüzden İlerleme’de görünür.':
-      (q&&v.d+v.y>q?'Doğru + yanlış, testlerdeki '+q+' soruyu aşıyor.':'Boş: '+v.b+(q?' · Başarı %'+Math.round(v.d/q*100):'')+' · Net '+String(Math.round((v.d-v.y/4)*100)/100).replace('.',','))};
-  if(isSB){$('sd').oninput=dyHint;$('sy').oninput=dyHint;dyHint()}
+  /* soru bankası: hangi testler çözüldü + test test doğru/yanlış */
+  const readStep=()=>{const L=selL();if(!isSB||dyM!=='tek'||stp>=L.length||!$('sd'))return;RES[L[stp]]={d:$('sd').value.trim(),y:$('sy').value.trim()}};
+  const focusD=()=>{const e=$('sd');if(e&&dyM==='tek')setTimeout(()=>{try{e.focus()}catch(x){}},30)};
+  const chips=L=>'<div class="dychips">'+L.map((r,i)=>{const v=resOf(r);return '<button class="dyc'+(i===stp?' cur':'')+(v?' ok':'')+'" data-st="'+i+'" aria-label="'+esc(ITEM[r].ad)+'">'+(i+1)+(v?'<small>'+v.d+'D '+v.y+'Y</small>':'')+'</button>'}).join('')+'</div>';
+  const drawDY=()=>{if(!isSB)return;const L=selL(),box=$('dybox');$('dym').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===dyM));
+    if(dyM==='yok'){box.innerHTML='<p class="hint" style="margin:0">Doğru/yanlış girmeden kaydedilir.</p>';return}
+    if(dyM==='top'){const q=L.reduce((a,r)=>a+tq(r),0);
+      box.innerHTML='<div class="dyb dy2"><div class="f"><label for="sd">Doğru</label><input id="sd" type="number" min="0" inputmode="numeric" value="'+esc(TOP.d)+'"></div><div class="f"><label for="sy">Yanlış</label><input id="sy" type="number" min="0" inputmode="numeric" value="'+esc(TOP.y)+'"></div></div><p class="hint" id="sdh" style="margin:0"></p>';
+      const h=()=>{TOP={d:$('sd').value.trim(),y:$('sy').value.trim()};const d=+TOP.d||0,y=+TOP.y||0;
+        $('sdh').textContent=TOP.d===''&&TOP.y===''?(L.length>1?'Çözdüğün '+L.length+' testin ('+q+' soru) toplamını gir.':'Bu testin ('+q+' soru) sonucunu gir.'):d+y>q?'Doğru + yanlış, '+q+' soruyu aşıyor.':'Boş: '+Math.max(0,q-d-y)+' · Başarı %'+Math.round(d/(q||1)*100)+' · Net '+fmtN(d-y/4)};
+      $('sd').oninput=h;$('sy').oninput=h;$('sd').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('sy').focus()}};h();return}
+    if(stp>=L.length){const got=L.map(resOf).filter(Boolean),T2=got.reduce((a,v)=>({d:a.d+v.d,y:a.y+v.y,b:a.b+v.b}),{d:0,y:0,b:0});
+      box.innerHTML='<div class="dysum"><b>'+(got.length?got.length+'/'+L.length+' testin sonucu girildi':'Hiçbir testin sonucu girilmedi')+'</b>'+(got.length?'<span class="m">'+T2.d+' doğru · '+T2.y+' yanlış · '+T2.b+' boş · Net '+fmtN(T2.d-T2.y/4)+'</span>':'')+'<span class="m">Düzeltmek için test numarasına dokun.</span></div>'+chips(L)}
+    else{const r=L[stp],it=ITEM[r],v=RES[r]||{d:'',y:''},q=tq(r);
+      box.innerHTML='<div class="dystep"><div class="dyh"><span class="m">Test '+(stp+1)+'/'+L.length+' · '+q+' soru</span><b>'+esc(it.ad)+'</b></div>'+
+        '<div class="dyb dy2"><div class="f"><label for="sd">Doğru</label><input id="sd" type="number" min="0" inputmode="numeric" enterkeyhint="next" value="'+esc(v.d)+'"></div><div class="f"><label for="sy">Yanlış</label><input id="sy" type="number" min="0" inputmode="numeric" enterkeyhint="'+(stp===L.length-1?'done':'next')+'" value="'+esc(v.y)+'"></div></div>'+
+        '<p class="hint" id="sdh" style="margin:0"></p><div class="dynav"><button class="btn" id="dyskip">Geç</button><button class="btn primary" id="dynext">'+(stp===L.length-1?'Bitti':'Sonraki test')+'</button></div></div>'+(L.length>1?chips(L):'');
+      const h=()=>{const d=$('sd').value.trim(),y=$('sy').value.trim();$('sdh').textContent=d===''&&y===''?'Bu testin doğru ve yanlış sayısını gir ya da geç.':((+d||0)+(+y||0)>q?'Doğru + yanlış, '+q+' soruyu aşıyor.':'Boş: '+Math.max(0,q-(+d||0)-(+y||0))+' · Net '+fmtN((+d||0)-(+y||0)/4))};
+      $('sd').oninput=h;$('sy').oninput=h;h();
+      $('sd').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('sy').focus()}};
+      $('sy').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();readStep();stp++;drawDY();focusD()}};
+      $('dyskip').onclick=()=>{delete RES[r];stp++;drawDY();focusD()};
+      $('dynext').onclick=()=>{readStep();stp++;drawDY();focusD()}}
+    box.querySelectorAll('[data-st]').forEach(c=>c.onclick=()=>{readStep();stp=+c.dataset.st;drawDY();focusD()})};
+  const drawT=()=>{if(!$('tlist'))return;$('tlist').innerHTML=sbR.map(r=>{const it=ITEM[r],on=sel.has(r);return '<div class="vrow'+(on?' on':'')+'" data-tr="'+esc(r)+'"><button class="vck" aria-pressed="'+on+'" aria-label="'+(on?'Çözmedim':'Çözdüm')+'">'+CHECK+'</button><span class="vt"><span class="n">'+esc(it.ad)+'</span><span class="m">'+tq(r)+' soru</span></span><span></span></div>'}).join('');
+    const rest=sbR.length-sel.size;
+    $('trest').innerHTML=rest?'<p class="hint" style="margin:8px 0 4px">Çözmediğin '+rest+' test:</p><div class="seg" id="tsm"><button data-m="mv" aria-pressed="'+(sMode==='mv')+'">'+esc(vLbl)+' taşı</button><button data-m="rm" aria-pressed="'+(sMode==='rm')+'">Görevden çıkar</button></div>'+
+      '<p class="hint" style="margin:4px 0 0">'+(sMode==='mv'?(vTo===today?'Bugün':vTo===addD(today,1)?'Yarın':nice(vTo))+' için yeni görev olur.':'Planlanmamış olarak kalırlar; istediğin zaman yeniden eklersin.')+'</p>':'';
+    if($('tsm'))$('tsm').onclick=e=>{const b2=e.target.closest('button');if(!b2)return;sMode=b2.dataset.m;drawT()}};
+  if(isSB){drawT();drawDY();
+    if($('tlist'))$('tlist').addEventListener('click',e=>{const row=e.target.closest('[data-tr]');if(!row)return;readStep();const r=row.dataset.tr;if(sel.has(r)){if(sel.size===1){toast('En az bir test çözmüş olmalısın');return}sel.delete(r)}else sel.add(r);
+      buzz(6);stp=Math.min(stp,selL().length);drawT();drawDY();if(!actEd)$('dact').value=sbPart()});
+    $('dym').onclick=e=>{const b2=e.target.closest('button');if(!b2)return;readStep();dyM=b2.dataset.m;try{localStorage.setItem('mk-dym',dyM)}catch(x){}drawDY()};
+    $('dact').addEventListener('input',()=>{actEd=true})}
   let saved=false;
   const finish=()=>{if(saved)return;saved=true;
     try{const a=String($('dact').value||'').replace(/[^0-9]/g,'');const x=T[t.id]||t,prevK=x.karne?JSON.parse(JSON.stringify(x.karne)):null;x.done=true;x.actual=a===''?(+x.dk||0):parseInt(a,10);
       if(isDen){x.karne={d:+K.d||0,y:+K.y||0,b:+K.b||0,konu:K.konu}}
-      const prevDY=x.dy?{...x.dy}:null;if(isSB){const v=dyRead();if(v)x.dy=v;else delete x.dy}
-      let nt=null;const prevV=vSplit?{refs:x.refs.slice(),seen:(x.seen||[]).slice(),dk:x.dk,est:x.est}:null;
+      let nt=null,prevSB=null;const prevV=vSplit?{refs:x.refs.slice(),seen:(x.seen||[]).slice(),dk:x.dk,est:x.est}:null;
       if(vSplit&&vMode==='mv'){const sp=x.speed||S.speed,raw=rs=>rs.map(r=>ITEM[r]).filter(Boolean).reduce((a,it)=>a+it.sn/60/sp,0),sn=new Set(x.seen),
           a1=x.refs.filter(r=>sn.has(r)),a2=x.refs.filter(r=>!sn.has(r)),r1=raw(a1),r2=raw(a2),dk1=Math.max(1,Math.round((+x.dk||0)*r1/((r1+r2)||1)));
         nt={...x,id:uid(),date:vTo,done:false,refs:a2,dk:Math.max(1,(+x.dk||0)-dk1),est:Math.round(r2),order:nextOrder(vTo)};['seen','actual','karne','rid','rdate'].forEach(k=>delete nt[k]);
         x.refs=a1;x.dk=dk1;x.est=Math.round(r1)}
       if(vSplit)delete x.seen;
+      if(isSB){readStep();const L=pick?selL():sbR;prevSB={refs:(x.refs||[]).slice(),soru:x.soru,est:x.est,dk:x.dk,dy:x.dy?{...x.dy}:null,res:x.res?JSON.parse(JSON.stringify(x.res)):null};
+        if(dyM==='tek'){const res={};L.forEach(r=>{const v=resOf(r);if(v)res[r]=v});if(Object.keys(res).length){x.res=res;x.dy=Object.values(res).reduce((a,v)=>({d:a.d+v.d,y:a.y+v.y,b:a.b+v.b}),{d:0,y:0,b:0})}else{delete x.res;delete x.dy}}
+        else if(dyM==='top'&&(TOP.d!==''||TOP.y!=='')){const q=L.reduce((a,r)=>a+tq(r),0),d=Math.max(0,parseInt(TOP.d,10)||0),y=Math.max(0,parseInt(TOP.y,10)||0);x.dy={d,y,b:Math.max(0,q-d-y)};delete x.res}
+        else{delete x.dy;delete x.res}
+        if(L.length<sbR.length){const rest=sbR.filter(r=>!sel.has(r)),r1=sbRaw(L),r2=sbRaw(rest),dk1=Math.max(1,Math.round((+x.dk||0)*r1/((r1+r2)||1)));
+          if(sMode==='mv'){nt={...x,id:uid(),date:vTo,done:false,refs:rest,soru:rest.reduce((a,r)=>a+tq(r),0),dk:Math.max(1,(+x.dk||0)-dk1),est:Math.round(r2),order:nextOrder(vTo)};['seen','actual','karne','rid','rdate','dy','res'].forEach(k=>delete nt[k])}
+          x.refs=L;x.soru=L.reduce((a,r)=>a+tq(r),0);x.dk=dk1;x.est=Math.round(r1)}}
+      const sbOut=isSB&&prevSB&&x.refs.length<prevSB.refs.length?prevSB.refs.length-x.refs.length:0;
       T[x.id]=x;justDone=x.id;closeSheet();if(nt)put(nt);render();put(x);buzz(18);
-      toast(nt?'Tamamlandı · kalan '+nt.refs.length+' video '+(vTo===today?'bugüne':vTo===addD(today,1)?'yarına':nice(vTo)+' gününe')+' taşındı':'Tamamlandı · '+fmt(x.actual),()=>{x.done=false;delete x.actual;if(prevK)x.karne=prevK;else delete x.karne;if(prevDY)x.dy=prevDY;else delete x.dy;
+      const gun=vTo===today?'bugüne':vTo===addD(today,1)?'yarına':nice(vTo)+' gününe';
+      toast(isSB&&sbOut?(nt?'Tamamlandı · kalan '+sbOut+' test '+gun+' taşındı':'Tamamlandı · '+sbOut+' test görevden çıkarıldı'):nt?'Tamamlandı · kalan '+nt.refs.length+' video '+gun+' taşındı':'Tamamlandı · '+fmt(x.actual),()=>{x.done=false;delete x.actual;if(prevK)x.karne=prevK;else delete x.karne;
+        if(prevSB){x.refs=prevSB.refs;x.soru=prevSB.soru;x.dk=prevSB.dk;if(prevSB.est!=null)x.est=prevSB.est;else delete x.est;if(prevSB.dy)x.dy=prevSB.dy;else delete x.dy;if(prevSB.res)x.res=prevSB.res;else delete x.res}
         if(prevV){x.refs=prevV.refs;x.dk=prevV.dk;if(prevV.est!=null)x.est=prevV.est;else delete x.est;if(prevV.seen.length)x.seen=prevV.seen}if(nt)del(nt.id);put(x);render()})}
     catch(err){saved=false;toast('Kaydedilemedi: '+err.message)}};
   $('dsave').addEventListener('click',e=>{e.preventDefault();finish()});
