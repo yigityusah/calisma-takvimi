@@ -1286,6 +1286,8 @@ function drawWiz(){const isV=W.type==='video',isD=W.type==='den',M=MUF[W.g]||[];
     const grp={},order=[];W.items.forEach((it,i)=>{if(!(it.k in grp)){grp[it.k]=[];order.push(it.k)}grp[it.k].push(i)});
     const nk=order.filter(k=>k>=0).length,tot=isV?fmt(W.items.reduce((a,x)=>a+(x.sn||0),0)/60):W.items.reduce((a,x)=>a+(x.soru||W.qdef),0)+' soru';
     b='<p class="hint" style="margin:0"><b>'+esc(W.name||'Yeni kaynak')+'</b> · '+esc(W.g)+' — '+W.items.length+(isV?' video':' test')+' · '+nk+' konu · '+tot+(W.by?' · '+esc(W.by)+' ile okundu':'')+'</p>'+
+      (!isV&&!W.items.length&&W.files.length?'<p class="werr">Testler bulunamadı.'+(W.scanable&&SAMPLE&&SLIM&&SLIM.images?' Bütün sayfaları yapay zekâya okutabilir ya da aşağıdan elle ekleyebilirsin.':' Aşağıdan elle ekleyebilirsin.')+'</p>':'')+
+      (!isV&&W.scanable&&SAMPLE&&SLIM&&SLIM.images?'<div class="row"><button class="btn sm" id="wscan">Bütün sayfaları yapay zekâyla tara</button><span class="hint">'+(W.items.length?'Sonuç eksikse dene. ':'')+'Sayfa sayısına göre birkaç dakika sürer.</span></div>':'')+
       '<p class="hint" style="margin:0">Konusu yanlış olanı yanındaki listeden düzelt, istemediğini × ile çıkar.</p>'+
       order.map(k=>'<div class="wgrp"><div class="wgh"><b>'+esc(k>=0?M[k][0]:'Karma / deneme')+'</b><span class="m">'+grp[k].length+'</span></div>'+grp[k].map(i=>{const it=W.items[i];
         return '<div class="wrow"><span class="wn">'+esc(it.ad)+'<span class="m">'+(isV?((it.sn||0)<60?(it.sn||0)+' sn':esc(fmt(it.sn/60)))+(it.tur==='k'?' · Shorts':it.tur==='s'?' · Soru':''):(it.soru||W.qdef)+' soru'+(it.sayfa?' · s. '+it.sayfa:'')+(it.soru?'':' (varsayılan)'))+'</span></span>'+
@@ -1298,16 +1300,81 @@ function drawWiz(){const isV=W.type==='video',isD=W.type==='den',M=MUF[W.g]||[];
     $('wg').onchange=e=>{W.g=e.target.value;W.dz=null;if(isD&&!W.qT){W.qdef=parseInt(QN[W.g],10)||W.qdef;if($('wq'))$('wq').value=W.qdef}};$('wname').oninput=e=>{W.name=e.target.value};if($('wq'))$('wq').oninput=e=>{W.qT=1;W.qdef=Math.max(1,Math.min(200,parseInt(e.target.value,10)||12))};
     if($('wdn'))$('wdn').oninput=e=>{W.dn=Math.max(1,Math.min(100,parseInt(e.target.value,10)||1))};if($('wdk'))$('wdk').oninput=e=>{const v=parseInt(e.target.value,10);W.ddk=v>0?Math.min(300,v):''};
     if($('wpick')){$('wpick').onclick=()=>$('wfile').click();$('wfile').onchange=e=>{W.files=[...e.target.files];W.err='';W.dz=null;drawWiz()}}
-    $('wgo').onclick=()=>{if(!W.name.trim()){W.name=(isV?'Video listesi':isD?'Branş denemeleri':'Soru bankası')+' · '+W.g}if(isD){if(W.files.length)wizDenAI();else wizDen();return}if(isV)wizCSV();else if(W.files.length)wizTOC();else{W.items=[];W.step=3;drawWiz()}}}
+    $('wgo').onclick=()=>{if(!W.name.trim()){W.name=(isV?'Video listesi':isD?'Branş denemeleri':'Soru bankası')+' · '+W.g}if(isD){if(W.files.length)wizDenAI();else wizDen();return}if(isV)wizCSV();else if(W.files.length)wizRead();else{W.items=[];W.step=3;drawWiz()}}}
   if(W.step===2)$('wstop').onclick=()=>{try{W.ac&&W.ac.abort()}catch(e){}};
   if(W.step===3&&isD&&W.dz){wireDenWiz();return}
-  if(W.step===3){const pb=$('wpb');
+  if(W.step===3){const pb=$('wpb');if($('wscan'))$('wscan').onclick=()=>wizSbAI();
     pb.querySelectorAll('select[data-wi]').forEach(x=>x.onchange=()=>{W.items[+x.dataset.wi].k=+x.value;const y=pb.scrollTop;drawWiz();$('wpb').scrollTop=y});
     pb.querySelectorAll('[data-wd]').forEach(x=>x.onclick=()=>{W.items.splice(+x.dataset.wd,1);const y=pb.scrollTop;drawWiz();$('wpb').scrollTop=y});
     if($('waddb'))$('waddb').onclick=()=>{const k=+$('wak').value,n=Math.max(1,Math.min(60,parseInt($('wan').value,10)||1)),q=Math.max(1,Math.min(200,parseInt($('waq').value,10)||W.qdef)),nm=k>=0?M[k][0]:'Karma';
       const have=W.items.filter(x=>x.k===k).length;let at=W.items.length;for(let j=W.items.length-1;j>=0;j--)if(W.items[j].k===k){at=j+1;break}
       W.items.splice(at,0,...[...Array(n)].map((_,j)=>({k,ad:'Test '+(have+j+1)+' – '+nm,sayfa:null,soru:q,tur:'Konu Testi'})));drawWiz()};
     $('wback').onclick=()=>{W.step=1;drawWiz()};$('wsave').onclick=wizSave}}
+/* ---------- soru bankası PDF'i: önce yazısından (yapay zekâsız), olmazsa yapay zekâ ---------- */
+const SBSTOP=new Set(['test','testi','kazanım','kazanim','tarama','ösym','osym','tarzı','tipi','bölüm','soru','sorular','konu','genel','karma','deneme','fasikül','fasikülü','ve','ile','için','örnek','çözüm','yeni','nesil','tekrar']);
+function konuGuess(txt,M){const T=trn(txt).split(' ').filter(w=>w.length>=4&&!SBSTOP.has(w));if(!T.length)return -1;let best=-1,bs=0;
+  M.forEach(([n,al],i)=>{const ws=[n,...(al||[])].map(trn).join(' ').split(' ').filter(w=>w.length>=4&&!SBSTOP.has(w));if(!ws.length)return;
+    const hit=ws.filter(w=>T.some(t=>t.slice(0,6)===w.slice(0,6))).length,sc=hit/ws.length+hit*.01;if(hit&&sc>bs){bs=sc;best=i}});return best}
+const sbLab=l=>{l=String(l||'').replace(/\s*[-–]\s*/g,' ').replace(/\s+/g,' ').trim();return l?l.toLocaleLowerCase('tr').replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toLocaleUpperCase('tr')).replace(/(^|\s)Ösym(?=\s|$)/g,'$1ÖSYM'):''};
+/* sayfalar: {lab,head,qs,k} → testler (aynı başlık + art arda sayfalar; numara 1'e dönerse yeni test) */
+function sbGroup(P,M,book){const out=[],bk=konuGuess(book||'',M);let cur=null,lastK=-1,pp=-9;
+  P.forEach((o,i)=>{const ks=(o&&o.ks)||[];if(!o||!o.qs||!(o.qs.length||ks.length)){cur=null;return}const mn=o.qs.length?Math.min(...o.qs):99,lab=o.lab||'';
+    const cont=cur&&pp===i-1&&(!lab||lab===cur.lab)&&!(mn===1&&cur.n>1);
+    if(!lab&&!cont){cur=null;return}
+    if(!cont){let k=o.k>=0?o.k:konuGuess((o.head||'')+' '+lab,M);if(k<0)k=lastK>=0?lastK:bk;lastK=k;
+      cur={lab,k,p0:i+1,p1:i+1,n:0,ad:sbLab(lab)+(o.head&&!/\d/.test(lab)?' – '+o.head:'')};out.push(cur)}
+    cur.p1=i+1;cur.n=Math.max(cur.n,...o.qs,...ks);pp=i});
+  return out.filter(t=>t.n>=2).map(t=>({k:t.k,ad:t.ad.slice(0,140),sayfa:t.p0===t.p1?t.p0:t.p0+'-'+t.p1,soru:Math.min(200,t.n),tur:/ösym/i.test(t.lab)?'ÖSYM Tarzı':/tarama/i.test(t.lab)?'Konu Tarama':'Konu Testi'}))}
+async function sbTextScan(file,me){const pdf=await (await pdfLib()).getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise,N=Math.min(pdf.numPages,600),pages=[];let chars=0;
+  for(let p=1;p<=N;p++){const pg=await pdf.getPage(p),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
+    const its=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width}));chars+=its.reduce((a,i)=>a+i.s.length,0);
+    pages.push({h:vp.height,its});if(p===12&&chars<400)return {items:[],text:false};if(p%10===0&&W===me){W.busy='PDF taranıyor… '+p+'/'+N;wizProg()}}
+  if(chars<400)return {items:[],text:false};
+  const rowsOf=pg=>pdfLines(pg.its,2.5).map(r=>({y:r.y,t:joinIts(r.its),its:r.its})),R=pages.map(rowsOf),freq={};
+  R.forEach(rs=>new Set(rs.map(r=>r.t)).forEach(t=>freq[t]=(freq[t]||0)+1));
+  const common=t=>freq[t]>Math.max(3,pages.length*.3),CAP=/^[A-ZÇĞİÖŞÜÂÎÛ0-9 ,'’\-–/()]{6,70}$/,HDR=/((?:[A-ZÇĞİÖŞÜ]{2,}\s+){0,4}TEST[İI]?(?:\s*[-–]?\s*\d{1,3})?)(?![A-Za-zÇĞİÖŞÜçğıöşü])/;
+  let head='';const P=pages.map((pg,i)=>{const rs=R[i],all=rs.map(r=>r.t).join(' ');
+    if(/CEVAP ANAHTAR|CEVAPLAR\b/i.test(all)&&!/\?/.test(all))return null;
+    const ys=pg.its.map(x=>x.y),top=Math.max(...ys,0),bot=Math.min(...ys,top),thr=top-(top-bot)*.28;
+    let lab='';for(const r of rs){if(r.y<thr)break;const pv=r.t.match(/(?:(?:TYT|AYT)\s+)?PROVA\s*[-–]?\s*\d{1,3}/);if(pv&&!HDR.test(r.t)){lab=pv[0];break}const m=r.t.match(HDR);if(m&&!/[a-zçğıöşü]{3}/.test(r.t.replace(m[1],'').slice(0,0))){lab=m[1].trim();break}}
+    if(!lab){const hs=[];let run=[];rs.forEach(r=>{const t=r.t;const tz=t.replace(/\s/g,'');if(CAP.test(t)&&/[A-ZÇĞİÖŞÜ]{3}/.test(t)&&!/\d/.test(t)&&!common(t)&&!/BÖLÜM|ÖRNEK|ÇÖZÜM|TEST|ORİJİNAL|MATEMATİK|CEVAP/.test(tz)&&t.split(' ').length<=8)run.push(t);else if(run.length){hs.push(run.join(' '));run=[]}});if(run.length)hs.push(run.join(' '));
+      if(hs.length)head=sbLab(hs[0]).slice(0,60);return {lab:'',head,qs:[],k:-1}}
+    const qs=[],ks=[];pg.its.forEach((it,j)=>{const m=it.s.match(/^\s*(\d{1,3})\s*\.\s*(.*)$/);if(!m)return;let rest=m[2].trim();
+      if(/^[A-E]$/.test(rest)){ks.push(+m[1]);return}
+      if(!rest){const nx=pg.its.filter(o=>o!==it&&Math.abs(o.y-it.y)<4&&o.x>it.x&&o.x-it.x<200).sort((a,b)=>a.x-b.x)[0];rest=nx?nx.s.trim():'';if(!rest){qs.push(+m[1]);return}}
+      if(!/^[A-E][).]?$/.test(rest)&&!/^[A-E]\)/.test(rest)&&!/^\d+[.,]?$/.test(rest)&&!/^\d{1,3}\s*\.\s*[A-E]$/.test(rest))qs.push(+m[1])});
+    return {lab,head,qs:qs.filter(n=>n>=1&&n<=200),ks:ks.filter(n=>n>=1&&n<=200),k:-1}});
+  return {items:sbGroup(P,MUF[me.g]||[],me.name),text:true}}
+async function wizRead(){const me=W,pdf=W.files.find(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name));
+  if(pdf){W.scanable=true;W.step=2;W.busy='PDF taranıyor…';W.prog=null;drawWiz();
+    try{const r=await sbTextScan(pdf,me);if(W!==me)return;
+      if(r.items.length){W.items=r.items;W.by='PDF’in yazısından (yapay zekâsız)';W.step=3;W.busy='';drawWiz();return}}catch(e){if(W!==me)return}}
+  wizTOC()}
+const sbPrompt=(g,M,a,b,n)=>'Ekteki '+n+' görsel, bir YKS '+g+' soru bankası ya da fasikülünün ardışık sayfalarıdır (PDF sayfa '+a+(n>1?'–'+b:'')+'). Bu dersin konuları:\n'+
+  M.map((x,i)=>(i+1)+'. '+x[0]).join('\n')+'\n\nHer görsel için bir nesne yaz; sırası görsellerle aynı, tam '+n+' nesne:\n{"i":görselin sırası (1-'+n+'),"test":string|null,"sorular":[soruNo],"konu":konuNo,"baslik":string|null}\n'+
+  'Kurallar:\n- test: sayfa bir testin sayfasıysa sayfanın üstündeki test başlığını yazdığı gibi yaz (ör. "KAZANIM TEST - 2", "TEST 5", "ÖSYM TARZI TEST"); konu anlatımı, çözümlü örnek, cevap anahtarı, kapak gibi sayfalarda null.\n'+
+  '- sorular: test sayfasındaki her sorunun numarası (sayfada yazdığı gibi); test değilse boş dizi.\n- konu: sayfanın konusu, yukarıdaki listeden numara; bilinmiyorsa 0.\n- baslik: sayfada bir konu başlığı varsa (ör. "Fonksiyon Sayısı"), yoksa null.\nSadece şu JSON\'u döndür: {"s":[...]}';
+async function wizSbAI(){if(!SAMPLE||!SLIM||!SLIM.images)return;const me=W,ac=new AbortController(),M=MUF[W.g]||[];W.ac=ac;W.step=2;W.err='';W.busy='PDF açılıyor…';W.prog=null;drawWiz();
+  let wl=null;try{wl=await navigator.wakeLock.request('screen')}catch(e){}let stop=null;
+  try{const {P}=await denPages(me.files);if(!P.length)throw {code:'noimg'};if(W!==me)return;
+    const key='sb|'+me.files.map(f=>f.name+':'+f.size+':'+f.lastModified).join('|')+'|'+me.g,old=await dcGet(),C=old&&old.key===key&&old.pages?old:{key,pages:{}};
+    const B=[];for(let i=0;i<P.length;i+=3)B.push([i,Math.min(P.length,i+3)]);const todo=B.filter(([a,b])=>{for(let i=a;i<b;i++)if(!C.pages[i])return true;return false});
+    let done=P.length-todo.reduce((x,[a,b])=>x+b-a,0),streak=0;
+    const tick=()=>{if(W!==me)return;W.prog=[done,P.length];W.busy='Sayfalar okunuyor… '+done+'/'+P.length;wizProg()};tick();
+    const run=async([a,b])=>{let e1=null;for(let t=0;t<2&&!ac.signal.aborted;t++){try{const imgs=[];for(let i=a;i<b;i++)imgs.push(await denImg(P[i]));if(ac.signal.aborted)return;
+        const r=await SAMPLE.json(sbPrompt(me.g,M,a+1,b,imgs.length),{images:imgs,signal:ac.signal,modelTier:'default'}),arr=Array.isArray(r&&r.s)?r.s:Array.isArray(r)?r:Object.values(r||{}).find(Array.isArray)||[];
+        for(let i=a;i<b;i++){const j=i-a,o=arr.find(x=>x&&+x.i===j+1)||arr[j]||{},k=nInt(o.konu,1,M.length);
+          C.pages[i]={lab:o.test?String(o.test).trim().slice(0,60):'',head:o.baslik?sbLab(o.baslik).slice(0,60):'',qs:(Array.isArray(o.sorular)?o.sorular:[]).map(x=>nInt(Array.isArray(x)?x[0]:x,1,200)).filter(Boolean),k:k?k-1:-1}}
+        if(r&&r.__by)me.by=r.__by;streak=0;done+=b-a;await dcPut(C);tick();return}
+      catch(e){if(ac.signal.aborted||(e&&e.code==='cancelled'))return;e1=e;if(t===0)await new Promise(r=>setTimeout(r,4000))}}
+      if(ac.signal.aborted)return;done+=b-a;streak++;tick();if(streak>=3&&!stop){stop=e1||{code:'all_failed'};try{ac.abort()}catch(e){}}};
+    let qi=0;const worker=async()=>{while(qi<todo.length&&!ac.signal.aborted)await run(todo[qi++])};await Promise.all([worker(),worker()]);
+    if(W!==me)return;if(stop)throw stop;
+    if(ac.signal.aborted){W.step=3;W.busy='';W.prog=null;drawWiz();toast('Durduruldu; yeniden tararsan kaldığı yerden devam eder');return}
+    const pg=[...Array(P.length)].map((_,i)=>C.pages[i]),items=sbGroup(pg,M,me.name),bad=pg.filter(x=>!x).length;
+    W.items=items;W.step=3;W.busy='';W.prog=null;drawWiz();toast(items.length+' test bulundu'+(bad?' · '+bad+' sayfa okunamadı, tekrar tararsan onları dener':''))}
+  catch(e){if(W!==me)return;W.step=3;W.busy='';W.prog=null;drawWiz();toast(aiErr(e))}
+  finally{try{wl&&wl.release()}catch(e){}}}
 async function wizTOC(){if(!SAMPLE||!SLIM||!SLIM.images){W.err=window.PWA?'Yapay zekâ anahtarı yok (Ayarlar → Yapay zekâ). Testleri elle ekleyebilirsin.':'Fotoğraf okuma bu görünümde kullanılamıyor; testleri elle ekleyebilirsin.';W.items=[];W.step=3;drawWiz();toast(W.err);return}
   const ac=new AbortController();W.ac=ac;W.step=2;W.busy='Sayfalar hazırlanıyor…';drawWiz();
   try{const L=SLIM.images;let imgs=[];for(const f of W.files){if(imgs.length>=L.maxCount)break;if(f.type==='application/pdf'||/\.pdf$/i.test(f.name))imgs=imgs.concat(await pdfImgs(f,L.maxCount-imgs.length));else if(/^image\//.test(f.type))imgs.push(await shrink(f,L.maxInputBytes))}
