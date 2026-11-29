@@ -557,6 +557,19 @@ html.t-mono.m-l{--mtx:#FFFFFF}html.t-mono.m-d{--mtx:#0D0D0D}html.t-pas{--mtx:var
 .wrow select{min-width:0;width:100%;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:.78rem}
 .wx{border:0;background:none;color:var(--muted);font-size:1.2rem;width:28px;height:28px;padding:0}
 .wadd{display:flex;flex-direction:column;gap:8px;border:1px dashed var(--line);border-radius:10px;padding:10px;font-size:.85rem}
+.wprog{flex:1 1 100%;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.wprog i{display:block;height:100%;width:0;background:var(--c-den);border-radius:99px;transition:width .4s var(--ease)}
+.wden{border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-shrink:0}
+.wden summary{display:flex;align-items:center;gap:8px;padding:8px 6px 8px 10px;cursor:pointer;list-style:none;font-size:.84rem}
+.wden summary::-webkit-details-marker{display:none}
+.wden summary .wn{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}
+.wden summary .m{color:var(--muted);font-size:.74rem;overflow-wrap:anywhere}
+.wden[open] summary{background:var(--paper)}
+.wrow.wq1{grid-template-columns:64px minmax(0,1fr)}
+.wrow.wq1.unk select{border-color:var(--mark)}
+.wsn{padding:8px 10px;border-top:1px solid var(--line);font-size:.8rem}
+.wsn input{width:72px;margin-left:6px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit}
+.wcta{width:100%;min-height:140px;font:inherit;font-size:.72rem;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:8px}
 .wadd select{flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit}
 .wadd input{width:64px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit}
 .wadd .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -760,7 +773,7 @@ function konular(exam,ders){if(MUF[exam+' '+ders])return MUF[exam+' '+ders].map(
 const net=k=>k?(+k.d||0)-(+k.y||0)/4:0;
 const zf=z=>String(Math.round(z*100)/100).replace('.',','),zq=z=>(+z).toFixed(1).replace('.',','),zLv=z=>z<2.75?'kolay':z<3.25?'orta':z<3.75?'orta-zor':'zor';
 const denT=t=>t.kaynak?t.kaynak+' · '+t.title:t.title;
-function denMeta(it){const M=(it&&it.meta)||{},a=[];if(M.z)a.push('Zorluk '+zf(M.z)+'/5 · '+zLv(M.z));if(M.dk)a.push((M.hd?'önerilen ':'~')+M.dk+' dk');if(M.hd)a.push('hedef '+M.hd+' dk');if(it&&it.sayfa)a.push('s. '+it.sayfa);return a.join(' · ')}
+function denMeta(it){const M=(it&&it.meta)||{},a=[];if(M.zl)a.push('Zorluk: '+M.zl.toLocaleLowerCase('tr'));else if(M.z)a.push('Zorluk '+zf(M.z)+'/5 · '+zLv(M.z));if(M.dk)a.push((M.hd?'önerilen ':'~')+M.dk+' dk');if(M.hd)a.push('hedef '+M.hd+' dk');if(it&&it.sayfa)a.push('s. '+it.sayfa);return a.join(' · ')}
 const dayTasks=d=>Object.values(T).filter(t=>t.date===d).sort((a,b)=>(a.order??0)-(b.order??0));
 function itemStatus(){const st={};
   Object.values(T).forEach(t=>{const sn=t.done?null:new Set(t.seen||[]);(t.refs||[]).forEach(r=>{const o=st[r]||(st[r]={});if(t.done||sn.has(r))o.done=true;else if(!o.plan||t.date<o.plan)o.plan=t.date})});return st}
@@ -1078,7 +1091,7 @@ function openVid(t0){const id=t0.id,g=()=>T[id]||t0;
 /* ---------- kaynak ekleme sihirbazı ---------- */
 let W=null;
 function kaynakBox(){const L=SRC.filter(x=>x.user);
-  return '<div class="box" id="kbox"><h3>Kaynaklarım</h3><p class="hint" style="margin:0">Uygulamada olmayan bir soru bankası, video listesi ya da branş deneme kitabı ekle. Soru bankasında içindekiler sayfasının fotoğrafını, video listesinde oynatma listesinin CSV dosyasını yapay zekâ okur; deneme kitabında deneme ve soru sayısını yazman yeter.</p>'+
+  return '<div class="box" id="kbox"><h3>Kaynaklarım</h3><p class="hint" style="margin:0">Uygulamada olmayan bir soru bankası, video listesi ya da branş deneme kitabı ekle. Soru bankasında içindekiler sayfasının fotoğrafını, video listesinde oynatma listesinin CSV dosyasını, deneme kitabında kitabın PDF’ini yapay zekâ okur; deneme kitabında PDF seçmezsen deneme ve soru sayısını yazman yeter.</p>'+
     (L.length?'<div class="dl">'+L.map(x=>'<div><span>'+esc(x.name)+' <span class="m">· '+esc(x.exam+' '+x.ders)+' · '+x.items.length+(x.type==='video'?' video':x.type==='den'?' deneme':' test')+'</span></span><button class="btn sm" data-kdel="'+esc(x.id)+'">Sil</button></div>').join('')+'</div>':'')+
     '<div class="row"><button class="btn sm" id="kaddsb">+ Soru bankası</button><button class="btn sm" id="kaddv">+ Video listesi</button><button class="btn sm" id="kaddd">+ Deneme kitabı</button></div></div>'}
 function wireKaynak(){const P=$('panel');
@@ -1119,24 +1132,39 @@ const vPrompt=(g,M,ts,prevK)=>'Aşağıda YKS '+g+' dersine ait bir YouTube oyna
 function tlab(l){l=String(l||'').trim();if(!l)return {tur:'Konu Testi'};const lv=Object.keys(S.lv||{}).find(k=>trn(k)===trn(l)),ty=Object.keys(S.ty||{}).find(k=>trn(k)===trn(l));
   return lv?{tur:'Konu Testi',lv}:ty?{tur:ty}:{tur:l.slice(0,40)}}
 function openSrcWiz(o){const L=S.last[o.type]||{},g=o.g&&MUF[o.g]?o.g:L.exam&&MUF[L.exam+' '+L.ders]?L.exam+' '+L.ders:GORD.find(x=>MUF[x]);
-  W={step:1,type:o.type==='video'||o.type==='den'?o.type:'sb',g,name:'',files:[],qdef:12,items:[],busy:'',err:'',dn:20,ddk:''};drawWiz()}
+  W={step:1,type:o.type==='video'||o.type==='den'?o.type:'sb',g,name:'',files:[],qdef:o.type==='den'&&parseInt(QN[g],10)||12,items:[],busy:'',err:'',dn:20,ddk:''};drawWiz()}
 function drawWiz(){const isV=W.type==='video',isD=W.type==='den',M=MUF[W.g]||[];let b='',f='';
   if(W.step===1){
     b='<div class="seg" id="wtype"><button data-t="sb" aria-pressed="'+(W.type==='sb')+'">Soru bankası</button><button data-t="video" aria-pressed="'+isV+'">Video listesi</button><button data-t="den" aria-pressed="'+isD+'">Deneme kitabı</button></div>'+
       '<div class="f"><label for="wg">Ders</label><select id="wg">'+GORD.filter(x=>MUF[x]).map(x=>'<option'+(x===W.g?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></div>'+
       '<div class="f"><label for="wname">Kaynağın adı</label><input id="wname" value="'+esc(W.name)+'" placeholder="'+(isV?'ör. Benim Hocam TYT Tarih Kampı':isD?'ör. 3D TYT Fizik Branş Denemeleri':'ör. Limit TYT Tarih Soru Bankası')+'"></div>'+
-      (isD?'<div class="g2"><div class="f"><label for="wdn">Kaç deneme var?</label><input id="wdn" type="number" min="1" max="100" inputmode="numeric" value="'+W.dn+'"></div>'+
-          '<div class="f"><label for="wq">Bir denemede kaç soru?</label><input id="wq" type="number" min="1" max="200" inputmode="numeric" value="'+W.qdef+'"></div></div>'+
-          '<div class="f"><label for="wdk">Bir deneme için süre (dk, isteğe bağlı)</label><input id="wdk" type="number" min="1" max="300" inputmode="numeric" value="'+esc(W.ddk)+'" placeholder="Boş bırakırsan soru başına 2 dk"></div>'+
-          '<p class="hint" style="margin:0">Denemeler “Deneme 1, Deneme 2…” diye eklenir. Görev eklerken Branş Deneme → bu kitap → sıradaki deneme seçili gelir.</p>'
+      (isD?'<div class="f"><label>Kitabın PDF’i <span class="m">(isteğe bağlı)</span></label><div class="row"><button class="btn" id="wpick">PDF ya da fotoğraf seç</button><span class="hint" id="wfiles">'+esc(W.files.map(x=>x.name).join(', ')||'Seçilmedi')+'</span></div><input type="file" id="wfile" accept="application/pdf,.pdf,image/*" multiple hidden></div>'+
+          (W.files.length?'<p class="hint" style="margin:0">Yapay zekâ sayfaları sırayla okur: kaç deneme ve kaç soru olduğunu, her sorunun konusunu, kitap gösteriyorsa denemenin zorluğunu çıkarır. 100 sayfalık kitap birkaç dakika sürer; okurken ekranı açık tut.</p>':'')+
+          '<div class="g2">'+(W.files.length?'':'<div class="f"><label for="wdn">Kaç deneme var?</label><input id="wdn" type="number" min="1" max="100" inputmode="numeric" value="'+W.dn+'"></div>')+
+          '<div class="f"><label for="wq">Bir denemede kaç soru?'+(W.files.length?' <span class="m">(kitapta bulunamazsa)</span>':'')+'</label><input id="wq" type="number" min="1" max="200" inputmode="numeric" value="'+W.qdef+'"></div></div>'+
+          '<div class="f"><label for="wdk">Bir deneme için süre (dk, isteğe bağlı)</label><input id="wdk" type="number" min="1" max="300" inputmode="numeric" value="'+esc(W.ddk)+'" placeholder="Boş bırakırsan '+(W.files.length?'kitaptaki ya da ':'')+'soru başına 2 dk"></div>'+
+          (W.files.length?'':'<p class="hint" style="margin:0">Denemeler “Deneme 1, Deneme 2…” diye eklenir. Görev eklerken Branş Deneme → bu kitap → sıradaki deneme seçili gelir. PDF seçersen her sorunun konusunu da yapay zekâ çıkarır.</p>')
       :isV?'<div class="f"><label>Oynatma listesinin CSV dosyası</label><div class="row"><button class="btn" id="wpick">CSV seç</button><span class="hint" id="wfiles">'+esc(W.files.map(x=>x.name).join(', ')||'Seçilmedi')+'</span></div><input type="file" id="wfile" accept=".csv,text/csv,text/plain" hidden></div>'+
           '<p class="hint" style="margin:0">CSV’de video başlığı ve süre sütunu yeterli; video linki sütunu da varsa “İzle” düğmeleri doğrudan videoyu açar. Konulara ayırmayı yapay zekâ yapar, anahtar yoksa başlıklardan tahmin edilir.</p>'
         :'<div class="f"><label>İçindekiler sayfaları</label><div class="row"><button class="btn" id="wpick">Fotoğraf ya da PDF seç</button><span class="hint" id="wfiles">'+esc(W.files.map(x=>x.name).join(', ')||'Seçilmedi')+'</span></div><input type="file" id="wfile" accept="image/*,application/pdf" multiple hidden></div>'+
           '<div class="f"><label for="wq">İçindekilerde soru sayısı yazmıyorsa, bir testte kaç soru var?</label><input id="wq" type="number" min="1" max="200" inputmode="numeric" value="'+W.qdef+'"></div>'+
           '<p class="hint" style="margin:0">Sayfaları düz ve net çek; en fazla 5 sayfa okunur. Dosya seçmeden devam edersen testleri bir sonraki ekranda elle eklersin.</p>')+
       (W.err?'<p class="werr">'+esc(W.err)+'</p>':'');
-    f='<button class="btn primary" id="wgo">'+(isD?'Kaydet':isV?'Videoları konulara ayır':W.files.length?'Yapay zekâ ile oku':'Testleri elle ekle')+'</button>'}
-  else if(W.step===2){b='<div class="box dbusy"><b>'+esc(W.busy)+'</b><span class="hint">30 sn – 2 dk sürebilir.</span><button class="btn sm" id="wstop">Durdur</button></div>'}
+    f='<button class="btn primary" id="wgo">'+(isD?(W.files.length?'Yapay zekâ ile oku':'Kaydet'):isV?'Videoları konulara ayır':W.files.length?'Yapay zekâ ile oku':'Testleri elle ekle')+'</button>'}
+  else if(W.step===2){b='<div class="box dbusy"><b id="wbusy">'+esc(W.busy)+'</b>'+(W.prog?'<div class="wprog" aria-hidden="true"><i id="wbar" style="width:'+Math.round(W.prog[0]/Math.max(1,W.prog[1])*100)+'%"></i></div><span class="hint">Ekranı açık tut. Durdurursan, yeniden “Yapay zekâ ile oku” dediğinde kaldığı yerden devam eder.</span>':'<span class="hint">'+(isD?'Uzun kitapta birkaç dakika sürebilir.':'30 sn – 2 dk sürebilir.')+'</span>')+'<button class="btn sm" id="wstop">Durdur</button></div>'}
+  else if(isD&&W.dz){const M2=MUF[W.g]||[],tq=W.dz.reduce((a,d)=>a+d.soru,0),kq=W.dz.reduce((a,d)=>a+d.k.filter(k=>k>=0).length,0),md=denMode(W.dz),warn=[];
+    if(W.bad&&W.bad.length)warn.push(W.bad.length+' sayfa okunamadı (PDF s. '+pgRng(W.bad)+')');
+    if(W.cap)warn.push('Kitap çok uzun; ilk '+W.cap+' sayfa okundu');
+    const odd=W.dz.filter(d=>md&&d.soru!==md);if(odd.length)warn.push(odd.map(d=>'Deneme '+d.n+' ('+d.soru+')').join(', ')+': soru sayısı ötekilerden ('+md+') farklı, kontrol et');
+    const bos=W.dz.filter(d=>d.bos);if(bos.length)warn.push(bos.map(d=>'Deneme '+d.n).join(', ')+': sayfaları bulunamadı, konuları boş');
+    if(tq>kq&&kq)warn.push((tq-kq)+' sorunun konusu bulunamadı; denemeye dokunup seçebilirsin');
+    if(!W.dz.length)warn.push('Bu dosyada deneme bulunamadı. Aşağıdan elle ekleyebilirsin.');
+    b='<p class="hint" style="margin:0"><b>'+esc(W.name||'Yeni kitap')+'</b> · '+esc(W.g)+' — '+W.dz.length+' deneme · '+tq+' soru · '+kq+' sorunun konusu bulundu'+(W.by?' · '+esc(W.by)+' ile okundu':'')+'</p>'+
+      (warn.length?'<div class="werr">'+warn.map(esc).join('<br>')+(W.bad&&W.bad.length?'<div class="row" style="margin-top:6px"><button class="btn sm" id="wretry">Okunamayan sayfaları tekrar oku</button></div>':'')+'</div>':'')+
+      '<p class="hint" style="margin:0">Bir denemeye dokununca soruları açılır; konusu yanlış olanı düzelt, istemediğin denemeyi × ile çıkar. <button type="button" class="linkbtn" id="wcopy">Sonucu kopyala</button></p>'+
+      W.dz.map((d,di)=>'<details class="wden" data-di="'+di+'"><summary><span class="wn"><b>Deneme '+d.n+'</b><span class="m" id="wdm'+di+'">'+esc(denSum(d))+'</span></span><button type="button" class="wx" data-dd="'+di+'" aria-label="Deneme '+d.n+' çıkar">×</button></summary><div class="wdq"></div></details>').join('')+
+      '<div class="wadd"><b>Elle deneme ekle</b><div class="row"><input id="wan" type="number" min="1" max="60" value="1" aria-label="Deneme sayısı"><span>deneme ×</span><input id="waq" type="number" min="1" max="200" value="'+(md||W.qdef)+'" aria-label="Soru sayısı"><span>soru</span><button class="btn sm" id="waddd">Ekle</button></div></div>';
+    f='<div class="row"><button class="btn" id="wback">Geri</button><button class="btn primary" id="wsave"'+(W.dz.length?'':' disabled')+'>Kaydet ('+W.dz.length+')</button></div>'}
   else{const opts='<option value="-1">Karma / deneme</option>'+M.map((x,i)=>'<option value="'+i+'">'+esc(x[0])+'</option>').join(''),sel=k=>opts.replace('value="'+k+'"','value="'+k+'" selected');
     const grp={},order=[];W.items.forEach((it,i)=>{if(!(it.k in grp)){grp[it.k]=[];order.push(it.k)}grp[it.k].push(i)});
     const nk=order.filter(k=>k>=0).length,tot=isV?fmt(W.items.reduce((a,x)=>a+(x.sn||0),0)/60):W.items.reduce((a,x)=>a+(x.soru||W.qdef),0)+' soru';
@@ -1150,11 +1178,12 @@ function drawWiz(){const isV=W.type==='video',isD=W.type==='den',M=MUF[W.g]||[];
   openSheet('<div class="ph"><h2>'+(W.step===3?'Kontrol et':isV?'Video listesi ekle':isD?'Deneme kitabı ekle':'Soru bankası ekle')+'</h2><button class="x" id="close" aria-label="Kapat">×</button></div><div class="pb" id="wpb">'+b+'</div>'+(f?'<div class="pf">'+f+'</div>':''));
   $('panel').dataset.guard='wiz';$('close').onclick=requestClose;
   if(W.step===1){$('wtype').onclick=e=>{const x=e.target.closest('button');if(!x)return;W.type=x.dataset.t;W.files=[];W.err='';drawWiz()};
-    $('wg').onchange=e=>{W.g=e.target.value};$('wname').oninput=e=>{W.name=e.target.value};if($('wq'))$('wq').oninput=e=>{W.qdef=Math.max(1,Math.min(200,parseInt(e.target.value,10)||12))};
+    $('wg').onchange=e=>{W.g=e.target.value;W.dz=null;if(isD&&!W.qT){W.qdef=parseInt(QN[W.g],10)||W.qdef;if($('wq'))$('wq').value=W.qdef}};$('wname').oninput=e=>{W.name=e.target.value};if($('wq'))$('wq').oninput=e=>{W.qT=1;W.qdef=Math.max(1,Math.min(200,parseInt(e.target.value,10)||12))};
     if($('wdn'))$('wdn').oninput=e=>{W.dn=Math.max(1,Math.min(100,parseInt(e.target.value,10)||1))};if($('wdk'))$('wdk').oninput=e=>{const v=parseInt(e.target.value,10);W.ddk=v>0?Math.min(300,v):''};
-    if($('wpick')){$('wpick').onclick=()=>$('wfile').click();$('wfile').onchange=e=>{W.files=[...e.target.files];W.err='';drawWiz()}}
-    $('wgo').onclick=()=>{if(!W.name.trim()){W.name=(isV?'Video listesi':isD?'Branş denemeleri':'Soru bankası')+' · '+W.g}if(isD){wizDen();return}if(isV)wizCSV();else if(W.files.length)wizTOC();else{W.items=[];W.step=3;drawWiz()}}}
+    if($('wpick')){$('wpick').onclick=()=>$('wfile').click();$('wfile').onchange=e=>{W.files=[...e.target.files];W.err='';W.dz=null;drawWiz()}}
+    $('wgo').onclick=()=>{if(!W.name.trim()){W.name=(isV?'Video listesi':isD?'Branş denemeleri':'Soru bankası')+' · '+W.g}if(isD){if(W.files.length)wizDenAI();else wizDen();return}if(isV)wizCSV();else if(W.files.length)wizTOC();else{W.items=[];W.step=3;drawWiz()}}}
   if(W.step===2)$('wstop').onclick=()=>{try{W.ac&&W.ac.abort()}catch(e){}};
+  if(W.step===3&&isD&&W.dz){wireDenWiz();return}
   if(W.step===3){const pb=$('wpb');
     pb.querySelectorAll('select[data-wi]').forEach(x=>x.onchange=()=>{W.items[+x.dataset.wi].k=+x.value;const y=pb.scrollTop;drawWiz();$('wpb').scrollTop=y});
     pb.querySelectorAll('[data-wd]').forEach(x=>x.onclick=()=>{W.items.splice(+x.dataset.wd,1);const y=pb.scrollTop;drawWiz();$('wpb').scrollTop=y});
@@ -1166,12 +1195,12 @@ async function wizTOC(){if(!SAMPLE||!SLIM||!SLIM.images){W.err=window.PWA?'Yapay
   const ac=new AbortController();W.ac=ac;W.step=2;W.busy='Sayfalar hazırlanıyor…';drawWiz();
   try{const L=SLIM.images;let imgs=[];for(const f of W.files){if(imgs.length>=L.maxCount)break;if(f.type==='application/pdf'||/\.pdf$/i.test(f.name))imgs=imgs.concat(await pdfImgs(f,L.maxCount-imgs.length));else if(/^image\//.test(f.type))imgs.push(await shrink(f,L.maxInputBytes))}
     imgs=imgs.filter(Boolean).slice(0,L.maxCount);if(!imgs.length)throw {code:'noimg'};W.busy='Yapay zekâ içindekileri okuyor…';drawWiz();
-    const M=MUF[W.g]||[],tiers=SLIM.modelTiers||[],r=await SAMPLE.json(tocPrompt(W.g,M),{images:imgs,signal:ac.signal,modelTier:tiers.includes('complex')?'complex':'default'});
+    const M=MUF[W.g]||[],tiers=SLIM.modelTiers||[],r=await SAMPLE.json(tocPrompt(W.g,M),{images:imgs,signal:ac.signal,modelTier:tiers.includes('complex')?'complex':'default'});if(!W)return;
     const arr=(r&&(r.t||r.tests||r.items))||[];
     W.items=arr.map(x=>Array.isArray(x)?x:x&&[x.konu,x.ad||x.name,x.sayfa,x.soru,x.etiket||x.tur]).filter(x=>x&&x[1]).map(x=>{const ki=parseInt(x[0],10);
       return {k:ki>=1&&ki<=M.length?ki-1:-1,ad:String(x[1]).trim().slice(0,140),sayfa:x[2]!=null&&!isNaN(+x[2])&&+x[2]>0?+x[2]:null,soru:+x[3]>0&&+x[3]<200?Math.round(+x[3]):null,...tlab(x[4])}});
     W.by=r&&r.__by;W.step=3;W.busy='';drawWiz();if(!W.items.length)toast('Test bulunamadı; elle ekleyebilirsin')}
-  catch(e){W.step=1;W.busy='';W.err=aiErr(e);drawWiz()}}
+  catch(e){if(!W)return;W.step=1;W.busy='';W.err=aiErr(e);drawWiz()}}
 async function wizCSV(){if(!W.files.length){W.err='CSV dosyası seç.';drawWiz();return}
   let V=[];try{V=csvVideos(parseCSV(await W.files[0].text()))}catch(e){V=[]}
   if(!V.length){W.err='Bu dosyada video bulunamadı. Başlık ve süre sütunu olan bir CSV seç.';drawWiz();return}
@@ -1179,11 +1208,121 @@ async function wizCSV(){if(!W.files.length){W.err='CSV dosyası seç.';drawWiz()
   W.items=V.map((x,i)=>({k:gk[i],ad:x.title.slice(0,160),sn:x.sn,yt:x.yt,tur:vTur(x.title,x.sn)}));
   if(!SAMPLE){W.step=3;drawWiz();toast('Konular başlıklardan tahmin edildi; kontrol et');return}
   const ac=new AbortController();W.ac=ac;W.step=2;
-  try{const B=120;let prev=0;for(let a=0;a<titles.length;a+=B){W.busy='Yapay zekâ videoları konulara ayırıyor… '+Math.min(titles.length,a+B)+'/'+titles.length;drawWiz();
+  try{const B=120;let prev=0;for(let a=0;a<titles.length;a+=B){if(!W)return;W.busy='Yapay zekâ videoları konulara ayırıyor… '+Math.min(titles.length,a+B)+'/'+titles.length;drawWiz();
       const ts=titles.slice(a,a+B),r=await SAMPLE.json(vPrompt(W.g,M,ts,prev),{signal:ac.signal});const k=r&&Array.isArray(r.k)?r.k:null;
       if(k){ts.forEach((t,j)=>{const v=parseInt(k[j],10);if(!isNaN(v))W.items[a+j].k=v>=1&&v<=M.length?v-1:-1});prev=(W.items[a+ts.length-1].k+1)||0}if(r&&r.__by)W.by=r.__by}
     W.step=3;W.busy='';drawWiz()}
-  catch(e){W.step=3;W.busy='';drawWiz();toast(e&&e.code==='cancelled'?'Durduruldu; konular başlıklardan tahmin edildi':'Yapay zekâ çalışmadı; konular başlıklardan tahmin edildi, kontrol et')}}
+  catch(e){if(!W)return;W.step=3;W.busy='';drawWiz();toast(e&&e.code==='cancelled'?'Durduruldu; konular başlıklardan tahmin edildi':'Yapay zekâ çalışmadı; konular başlıklardan tahmin edildi, kontrol et')}}
+/* ---------- deneme kitabı: PDF'i yapay zekâyla okuma ---------- */
+const ZL={'Kolay':1.5,'Kolay-Orta':2.25,'Orta':3,'Orta-Zor':3.5,'Zor':4.5};
+const zlOf=v=>{const t=trn(v).replace(/ /g,'');return /^(çok)?zor$/.test(t)?'Zor':/ortazor|zororta/.test(t)?'Orta-Zor':/kolayorta|ortakolay/.test(t)?'Kolay-Orta':t==='orta'?'Orta':/^(çok)?kolay$/.test(t)?'Kolay':null};
+const nInt=(v,lo,hi)=>{const n=parseInt(v,10);return n>=lo&&n<=hi?n:null};
+const pgRng=a=>{const o=[];let st=a[0],pv=a[0];for(const x of a.slice(1).concat([null])){if(x===pv+1){pv=x;continue}o.push(st===pv?st:st+'–'+pv);st=pv=x}return o.join(', ')};
+const denMode=dz=>{const c={};dz.forEach(d=>c[d.soru]=(c[d.soru]||0)+1);return +Object.keys(c).sort((a,b)=>c[b]-c[a]||b-a)[0]||0};
+const denSum=d=>d.soru+' soru'+(d.z?' · '+d.z:'')+(d.sayfa?' · s. '+d.sayfa:'')+' · konusu bulunan '+d.k.filter(k=>k>=0).length+'/'+d.soru;
+const denPrompt=(g,M,a,b,n)=>'Ekteki '+n+' görsel, bir YKS '+g+' branş deneme kitabının ardışık sayfalarıdır (PDF sayfa '+a+(n>1?'–'+b:'')+'). Bu dersin konuları:\n'+
+  M.map((x,i)=>(i+1)+'. '+x[0]).join('\n')+'\n\nHer görsel için bir nesne yaz; sırası görsellerle aynı, tam '+n+' nesne:\n'+
+  '{"i":görselin sırası (1-'+n+'),"tip":"kapak"|"soru"|"anahtar"|"tablo"|"diger","deneme":sayı|null,"sorular":[[soruNo,konuNo]],"zorluk":"Kolay"|"Kolay-Orta"|"Orta"|"Orta-Zor"|"Zor"|null,"sure":sayı|null,"soruSayisi":sayı|null,"denemeSayisi":sayı|null,"tablo":[[denemeNo,soruNo,konuNo]]}\n'+
+  'Kurallar:\n- tip: bir denemenin kapak ya da başlık sayfası "kapak"; soru içeren sayfa "soru"; cevap anahtarı "anahtar"; soruların konularını gösteren tablo "tablo"; kitap kapağı, içindekiler, reklam, boş sayfa gibi diğerleri "diger".\n'+
+  '- deneme: sayfada denemenin numarası yazıyorsa (ör. "Deneme 3", "3. Deneme", "DENEME-3") o sayı, yoksa null.\n'+
+  '- sorular: sayfadaki HER soru için [soru numarası, konu numarası]. Soru numarasını sayfada yazdığı gibi al. Konu numarası yukarıdaki listeden, sorunun asıl ölçtüğü konu; birkaç konu varsa ağırlıklı olanı; hiçbiri uymuyorsa 0. Soru yoksa boş dizi.\n'+
+  '- zorluk: sayfada denemenin zorluğu gösteriliyorsa (ibreli gösterge, yıldız, yazı) en yakın seviye, yoksa null. İbreli göstergede ibrenin hangi dilimi gösterdiğine dikkat et.\n'+
+  '- sure: denemenin önerilen süresi dakika olarak yazıyorsa o sayı, yoksa null.\n'+
+  '- soruSayisi: "Bu testte 14 soru vardır" gibi denemedeki soru sayısı yazıyorsa o sayı; cevap anahtarında bir denemedeki soru sayısı. Yoksa null.\n'+
+  '- denemeSayisi: cevap anahtarı ya da içindekilerde kitaptaki deneme sayısı görünüyorsa o sayı, yoksa null.\n'+
+  '- tablo: sayfada her sorunun konusunu veren bir tablo varsa [deneme no, soru no, konu no] satırları, yoksa boş dizi.\n'+
+  'Sadece şu JSON\'u döndür: {"s":[...]}';
+function denNorm(o,nk){if(!o||typeof o!=='object')return {tip:'diger',d:null,q:[],z:null,sure:null,sn:null,dn:null,tb:[]};
+  const q=(Array.isArray(o.sorular)?o.sorular:[]).map(x=>Array.isArray(x)?[nInt(x[0],1,200),nInt(x[1],0,nk)||0]:x&&typeof x==='object'?[nInt(x.no!=null?x.no:x.soru,1,200),nInt(x.konu,0,nk)||0]:null).filter(x=>x&&x[0]);
+  const tb=(Array.isArray(o.tablo)?o.tablo:[]).map(x=>Array.isArray(x)?[nInt(x[0],1,200),nInt(x[1],1,200),nInt(x[2],1,nk)]:null).filter(x=>x&&x[0]&&x[1]&&x[2]);
+  const tip=['kapak','soru','anahtar','tablo','diger'].includes(o.tip)?o.tip:q.length?'soru':'diger';
+  return {tip,d:nInt(o.deneme,1,200),q,z:o.zorluk?zlOf(o.zorluk):null,sure:nInt(o.sure,1,300),sn:nInt(o.soruSayisi,1,200),dn:nInt(o.denemeSayisi,1,200),tb}}
+/* sayfa sonuçlarından denemeleri kur: kapak/deneme no yeni deneme başlatır; soru numaraları başa dönerse de yeni deneme */
+function denBuild(pg,N,M,q0,withPages){const Dm={},tb=[],bad=[];let cur=0,last=0,kN=0,kQ=0,ex=false;
+  for(let i=0;i<N;i++){const o=pg[i];if(o&&o.d&&(o.tip==='kapak'||o.tip==='soru')){ex=true;break}}
+  const get=n=>Dm[n]||(Dm[n]={n,q:{},z:null,sure:null,sn:0,p:[]});
+  for(let i=0;i<N;i++){const o=pg[i];if(!o){bad.push(i+1);continue}
+    if(o.dn)kN=Math.max(kN,o.dn);if(o.tip==='anahtar'&&o.sn)kQ=Math.max(kQ,o.sn);o.tb.forEach(x=>tb.push(x));
+    if(o.tip!=='kapak'&&o.tip!=='soru')continue;
+    const first=o.q.length?Math.min(...o.q.map(x=>x[0])):null;
+    if(o.tip==='kapak'){cur=o.d||cur+1;last=0}
+    else if(o.d&&o.d!==cur&&(!cur||first===null||first<=2||first<=last)){cur=o.d;last=0}
+    else if(!cur){cur=1;last=0}
+    else if(first!==null&&last>=4&&(first<=2||first<last-4)&&(!ex||o.q.every(x=>x[0]<=Math.max(2,last-4)))){cur++;last=0}
+    const d=get(cur);d.p.push(i+1);if(o.z&&!d.z)d.z=o.z;if(o.sure&&!d.sure)d.sure=o.sure;if(o.sn)d.sn=Math.max(d.sn,o.sn);
+    o.q.forEach(([no,k])=>{if(!d.q[no])d.q[no]=k;last=Math.max(last,no)})}
+  tb.forEach(([dn,no,k])=>{get(dn).q[no]=k});
+  const ns=Object.keys(Dm).map(Number).sort((a,b)=>a-b),mx=d=>Math.max(0,...Object.keys(d.q).map(Number)),c={};
+  ns.forEach(n=>{const v=Dm[n].sn||mx(Dm[n]);if(v)c[v]=(c[v]||0)+1});
+  const md=+Object.keys(c).sort((a,b)=>c[b]-c[a]||b-a)[0]||0,S=kQ||md||q0,nD=Math.min(100,Math.max(kN,ns.length?ns[ns.length-1]:0)),out=[];
+  for(let n=1;n<=nD;n++){const d=Dm[n];
+    if(!d){out.push({n,soru:S,k:Array(S).fill(-1),z:null,sure:null,sayfa:'',bos:true});continue}
+    const soru=Math.min(200,d.sn||kQ||Math.max(mx(d),S)||q0);
+    out.push({n,soru,k:[...Array(soru)].map((_,j)=>{const v=d.q[j+1];return v>=1&&v<=M.length?v-1:-1}),z:d.z,sure:d.sure,sayfa:withPages&&d.p.length?(d.p.length>1?d.p[0]+'-'+d.p[d.p.length-1]:String(d.p[0])):''})}
+  return {dz:out,bad}}
+const DZK='dzc',dcGet=()=>idbDo('readonly',st=>st.get(DZK)).catch(()=>null),dcPut=v=>idbDo('readwrite',st=>st.put(v,DZK)).catch(()=>{}),dcDel=()=>idbDo('readwrite',st=>st.delete(DZK)).catch(()=>{});
+async function denPages(files){const P=[];let cap=0;
+  for(const f of files){if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){const pdf=await (await pdfLib()).getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false}).promise;
+      for(let p=1;p<=pdf.numPages;p++){if(P.length>=400){cap=400;break}P.push({pdf,p})}}
+    else if(/^image\//.test(f.type)){if(P.length>=400){cap=400;break}P.push({f})}}
+  return {P,cap}}
+async function denImg(x){if(x.f)return shrink(x.f,3e6);
+  const pg=await x.pdf.getPage(x.p),vp=pg.getViewport({scale:1}),sc=Math.min(3,1600/Math.max(vp.width,vp.height)),v=pg.getViewport({scale:sc}),c=document.createElement('canvas');
+  c.width=Math.round(v.width);c.height=Math.round(v.height);const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);
+  await pg.render({canvasContext:cx,viewport:v}).promise;const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.72));c.width=c.height=0;try{pg.cleanup()}catch(e){}return b}
+function wizProg(){if(!W||W.step!==2)return;const t=$('wbusy'),bar=$('wbar');if(!t||(W.prog&&!bar)){drawWiz();return}t.textContent=W.busy;if(bar&&W.prog)bar.style.width=Math.round(W.prog[0]/Math.max(1,W.prog[1])*100)+'%'}
+async function wizDenAI(){if(!SAMPLE||!SLIM||!SLIM.images){W.err=window.PWA?'Yapay zekâ anahtarı yok (Ayarlar → Yapay zekâ). PDF seçmeden, sayılarla ekleyebilirsin.':'Yapay zekâ bu görünümde kullanılamıyor; PDF seçmeden, sayılarla ekleyebilirsin.';W.step=1;drawWiz();return}
+  const ac=new AbortController(),me=W;W.ac=ac;W.step=2;W.err='';W.busy='PDF açılıyor…';W.prog=null;drawWiz();
+  let wl=null;try{wl=await navigator.wakeLock.request('screen')}catch(e){}
+  let stop=null;
+  try{const {P,cap}=await denPages(me.files);if(!P.length)throw {code:'noimg'};if(W!==me)return;
+    const key=me.files.map(f=>f.name+':'+f.size+':'+f.lastModified).join('|')+'|'+me.g,old=await dcGet(),C=old&&old.key===key&&old.pages?old:{key,pages:{}};
+    const M=MUF[me.g]||[],per=Math.max(1,Math.min(3,(SLIM.images&&SLIM.images.maxCount)||3)),B=[];for(let i=0;i<P.length;i+=per)B.push([i,Math.min(P.length,i+per)]);
+    const todo=B.filter(([a,b])=>{for(let i=a;i<b;i++)if(!C.pages[i])return true;return false});
+    let done=P.length-todo.reduce((x,[a,b])=>x+b-a,0),streak=0;
+    const tick=()=>{if(W!==me)return;W.prog=[done,P.length];W.busy='Sayfalar okunuyor… '+done+'/'+P.length+(W.by?' · '+W.by.split(' (')[0]:'');wizProg()};tick();
+    const run=async([a,b])=>{let e1=null;
+      for(let t=0;t<2&&!ac.signal.aborted;t++){try{const imgs=[];for(let i=a;i<b;i++)imgs.push(await denImg(P[i]));if(ac.signal.aborted)return;
+          const r=await SAMPLE.json(denPrompt(me.g,M,a+1,b,imgs.length),{images:imgs,signal:ac.signal,modelTier:'default'}),arr=Array.isArray(r&&r.s)?r.s:Array.isArray(r)?r:Object.values(r||{}).find(Array.isArray)||[];
+          for(let i=a;i<b;i++){const j=i-a;C.pages[i]=denNorm(arr.find(x=>x&&+x.i===j+1)||arr[j],M.length)}
+          if(r&&r.__by)me.by=r.__by;streak=0;done+=b-a;await dcPut(C);tick();return}
+        catch(e){if(ac.signal.aborted||(e&&e.code==='cancelled'))return;e1=e;if(t===0)await new Promise(r=>setTimeout(r,4000))}}
+      if(ac.signal.aborted)return;done+=b-a;streak++;tick();if(streak>=3&&!stop){stop=e1||{code:'all_failed'};try{ac.abort()}catch(e){}}};
+    let qi=0;const worker=async()=>{while(qi<todo.length&&!ac.signal.aborted)await run(todo[qi++])};
+    await Promise.all([worker(),worker()]);
+    if(W!==me)return;
+    if(stop)throw stop;
+    if(ac.signal.aborted){W.step=1;W.busy='';W.prog=null;W.err='Durduruldu. Okunan sayfalar saklandı; yeniden “Yapay zekâ ile oku” dersen kaldığı yerden devam eder.';drawWiz();return}
+    const R=denBuild(C.pages,P.length,M,me.qdef,me.files.length===1&&!!P[0].pdf);
+    W.dz=R.dz;W.bad=R.bad;W.cap=cap;W.step=3;W.busy='';W.prog=null;drawWiz();
+    if(R.bad.length)toast(R.bad.length+' sayfa okunamadı; kontrol ekranından tekrar deneyebilirsin')}
+  catch(e){if(W!==me)return;W.step=1;W.busy='';W.prog=null;W.err=aiErr(e)+(e&&e.code==='noimg'?'':' Okunan sayfalar saklandı; tekrar denersen kaldığı yerden devam eder.');drawWiz()}
+  finally{try{wl&&wl.release()}catch(e){}}}
+function denCopyText(){const M=MUF[W.g]||[];
+  return 'Makoç · '+(W.name||'Deneme kitabı')+' · '+W.g+' · '+W.dz.length+' deneme'+(W.by?' · '+W.by:'')+'\n'+
+    W.dz.map(d=>'Deneme '+d.n+' ('+d.soru+' soru'+(d.z?', '+d.z:'')+'): '+d.k.map((k,i)=>(i+1)+' '+(k>=0&&M[k]?M[k][0]:'?')).join('; ')).join('\n')}
+function wireDenWiz(){const pb=$('wpb'),M=MUF[W.g]||[],opt=k=>'<option value="-1"'+(k<0?' selected':'')+'>Bilinmiyor</option>'+M.map((x,i)=>'<option value="'+i+'"'+(i===k?' selected':'')+'>'+esc(x[0])+'</option>').join('');
+  const fill=di=>{const d=W.dz[di],box=pb.querySelector('details[data-di="'+di+'"] .wdq');if(!box)return;
+    box.innerHTML='<div class="wsn"><label>Soru sayısı <input type="number" min="1" max="200" inputmode="numeric" value="'+d.soru+'" data-dsn="'+di+'"></label></div>'+
+      d.k.map((k,i)=>'<div class="wrow wq1'+(k<0?' unk':'')+'"><span class="wn">'+(i+1)+'. soru</span><select data-dq="'+di+':'+i+'" aria-label="Deneme '+d.n+', '+(i+1)+'. sorunun konusu">'+opt(k)+'</select></div>').join('')};
+  const sum=di=>{const e=$('wdm'+di);if(e)e.textContent=denSum(W.dz[di])};
+  pb.querySelectorAll('details.wden').forEach(x=>x.addEventListener('toggle',()=>{if(x.open&&!x.querySelector('.wdq').innerHTML)fill(+x.dataset.di)}));
+  pb.addEventListener('change',e=>{const t=e.target;
+    if(t.matches('select[data-dq]')){const [di,i]=t.dataset.dq.split(':').map(Number);W.dz[di].k[i]=+t.value;t.closest('.wrow').classList.toggle('unk',+t.value<0);sum(di)}
+    else if(t.matches('input[data-dsn]')){const di=+t.dataset.dsn,d=W.dz[di],n=Math.max(1,Math.min(200,parseInt(t.value,10)||d.soru));d.soru=n;d.k=d.k.slice(0,n);while(d.k.length<n)d.k.push(-1);fill(di);sum(di)}});
+  pb.querySelectorAll('[data-dd]').forEach(x=>x.onclick=e=>{e.preventDefault();e.stopPropagation();W.dz.splice(+x.dataset.dd,1);const y=pb.scrollTop;drawWiz();$('wpb').scrollTop=y});
+  $('waddd').onclick=()=>{const n=Math.max(1,Math.min(60,parseInt($('wan').value,10)||1)),q=Math.max(1,Math.min(200,parseInt($('waq').value,10)||W.qdef));let at=W.dz.reduce((a,d)=>Math.max(a,d.n),0);
+    for(let j=0;j<n;j++)W.dz.push({n:++at,soru:q,k:Array(q).fill(-1),z:null,sure:null,sayfa:''});const y=pb.scrollTop;drawWiz();$('wpb').scrollTop=y};
+  $('wcopy').onclick=()=>{const t=denCopyText(),fb=()=>{let ta=$('wcta');if(!ta){ta=document.createElement('textarea');ta.id='wcta';ta.className='wcta';ta.readOnly=true;$('wcopy').closest('p').after(ta)}ta.value=t;ta.focus();ta.select();toast('Metin seçildi; kopyalayıp sohbete yapıştır')};
+    try{navigator.clipboard.writeText(t).then(()=>toast('Kopyalandı · sohbete yapıştırabilirsin'),fb)}catch(e){fb()}};
+  if($('wretry'))$('wretry').onclick=()=>wizDenAI();
+  $('wback').onclick=()=>{W.step=1;W.dz=null;drawWiz()};$('wsave').onclick=wizDenSave}
+function wizDenSave(){if(!W||!W.dz||!W.dz.length)return;const M=MUF[W.g]||[],sp=W.g.indexOf(' '),dk0=+W.ddk||0;
+  const items=W.dz.map(d=>{const meta={},dk=dk0||d.sure||0;if(dk)meta.dk=dk;if(d.z&&ZL[d.z]){meta.z=ZL[d.z];meta.zl=d.z}
+    const q=d.k.slice(0,d.soru).map(k=>k>=0&&M[k]?[M[k][0],M[k][0]]:['','']);while(q.length<d.soru)q.push(['','']);if(q.some(x=>x[1]))meta.q=q;
+    return ['Denemeler','Deneme '+d.n,d.sayfa||'',d.soru,'Branş Deneme','',meta]});
+  const x={id:'u'+uid(),type:'den',exam:W.g.slice(0,sp),ders:W.g.slice(sp+1),name:(W.name||'').trim().slice(0,80)||'Branş denemeleri',u:Date.now(),items};
+  addSrcs([x]);kPush(x);dcDel();W=null;closeSheet();render();toast('Deneme kitabı eklendi · '+items.length+' deneme · Branş Deneme görevinde listede çıkar')}
 function wizDen(){const sp=W.g.indexOf(' '),dk=+W.ddk||0;
   const x={id:'u'+uid(),type:'den',exam:W.g.slice(0,sp),ders:W.g.slice(sp+1),name:(W.name||'').trim().slice(0,80)||'Branş denemeleri',u:Date.now(),
     items:[...Array(W.dn)].map((_,i)=>['Denemeler','Deneme '+(i+1),'',W.qdef,'Branş Deneme','',dk?{dk}:{}])};
@@ -1262,7 +1401,7 @@ function armDel(b){if(b.dataset.arm==='1'){buzz(25);return true}b.dataset.arm='1
 const buzz=ms=>{try{if(S.vib!=='off'&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
 let _denW=null,_denInit='';
 function formDirty(){const g=$('panel').dataset.guard;
-  if(g==='wiz')return !!(W&&W.items&&W.items.length);
+  if(g==='wiz')return !!(W&&((W.items&&W.items.length)||(W.dz&&W.dz.length)||W.step===2));
   if(g==='den')return !!_denW&&JSON.stringify(_denW)!==_denInit;
   if(g!=='form'||!F)return false;
   if(F.rutEdit){const r=(S.rut||{})[F.rutEdit];if(!r)return false;const a=x=>JSON.stringify([(x.title||'').trim(),x.note||'',+x.dk||0,+x.soru||0,x.ders||'',x.exam||'']);return a(r)!==a(F)||F.rmode==='no'||rutDays().join()!==[...r.days].sort().join()}
@@ -1275,7 +1414,7 @@ function requestClose(){const p=$('panel'),w=$('sheetwrap');if(w.hidden||w.class
   p.appendChild(bar);buzz(12);$('cfxNo').onclick=()=>bar.remove();$('cfxYes').onclick=()=>closeSheet()}
 let _sc=null;
 function openSheet(html){clearTimeout(_sc);const w=$('sheetwrap');w.classList.remove('closing');$('panel').dataset.guard='';$('panel').dataset.kd='';$('panel').innerHTML=html;w.hidden=false;document.body.style.overflow='hidden'}
-function closeSheet(){const w=$('sheetwrap'),kd=$('panel').dataset.kd;if(kd){kdDel(kd);$('panel').dataset.kd=''}F=null;document.body.style.overflow='';if(w.hidden)return;
+function closeSheet(){if(W&&W.step===2){try{W.ac&&W.ac.abort()}catch(e){}W=null}const w=$('sheetwrap'),kd=$('panel').dataset.kd;if(kd){kdDel(kd);$('panel').dataset.kd=''}F=null;document.body.style.overflow='';if(w.hidden)return;
   if(document.documentElement.classList.contains('noanim')){w.hidden=true;return}w.classList.add('closing');clearTimeout(_sc);_sc=setTimeout(()=>{w.hidden=true;w.classList.remove('closing')},190)}
 $('scrim').onclick=e=>{e.preventDefault()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')requestClose()});
@@ -1673,7 +1812,7 @@ function openSettings(){
     sec('gor','Görünüm','Tema, karanlık mod, animasyon, titreşim',themeBox(),1)+
     sec('plan','Plan ve süreler','Günlük hedef, video hızı, senin hızın',b)+
     sec('rut','Rutin görevler','Her gün ya da belirli günlerde tekrar eden görevler',rutBox(),1)+
-    sec('kay','Kaynaklarım','Kendi eklediğin soru bankaları ve video listeleri',kaynakBox(),1)+
+    sec('kay','Kaynaklarım','Kendi eklediğin soru bankaları, video listeleri ve deneme kitapları',kaynakBox(),1)+
     sec('tek','Tekrar aralıkları','Konu bitince kaç gün arayla hatırlatılsın','<div class="box" id="arabox">'+araBox()+'</div>',1)+
     sec('hes','Hesap ve yedek',window.PWA?'Google hesabı, eşitleme, yedekler':'Yedekler','<div class="box" id="bkbox"></div>')+
     (window.PWA_BOXES?sec('ai','Yapay zekâ','Karne ve içindekiler okuma anahtarları','',1)+'<div hidden id="pwah">'+PWA_BOXES()+'</div>':'')+'</div>');
