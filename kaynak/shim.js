@@ -65,7 +65,13 @@ window.claude={use:async n=>{
   if(n==='user'){const f=await fb();return f&&f.user?{id:async()=>f.user.uid}:null}
   if(n==='db'){const f=await fb();if(!f||!f.user)return null;const {F,db}=f;
     return {collection:p=>{const pr=p.split('/'),uid=pr[2],sub=pr[3]==='_y'?'yedek':pr[3]==='_d'?'deneme':'gorevler',c=F.collection(db,'users',uid,sub);
-      return {get:async()=>{const s=await F.getDocs(c);return {docs:s.docs.map(d=>({id:d.id,data:()=>d.data()}))}},doc:id=>{const r=F.doc(c,id);return {set:v=>F.setDoc(r,v),delete:()=>F.deleteDoc(r)}}}}}}
+      const wrap=s=>({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()}))});
+      return {get:async()=>wrap(await F.getDocs(c)),
+        /* yalnızca belirli bir zamandan sonra değişen görevler (uygulamaya geri dönünce hafif yenileme) */
+        since:async u=>wrap(await F.getDocs(F.query(c,F.where('u','>',u)))),
+        doc:id=>{const r=F.doc(c,id);return {set:v=>F.setDoc(r,v),delete:()=>F.deleteDoc(r),
+          /* sunucudan oku (çevrimdışıysa hata verir; böylece eski önbellekle karar verilmez) */
+          get:async()=>{const x=await F.getDocFromServer(r);return {exists:x.exists(),data:()=>x.data()}}}}}}}}
   if(n==='downloads')return {save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}}
   if(n==='sample')return AI;
   return null}};
