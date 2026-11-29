@@ -24,31 +24,46 @@ const PROV=[['gemini','Gemini'],['groq','Groq'],['openrouter','OpenRouter'],['op
 const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.onerror=j;f.readAsDataURL(b)});
 const parseJ=t=>{t=String(t||'').replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'');const a=t.indexOf('{'),z=t.lastIndexOf('}');if(a<0||z<a)throw new Error('JSON yok');return JSON.parse(t.slice(a,z+1))};
 class HErr extends Error{constructor(s,m){super(m);this.status=s}}
-async function req(url,opt,signal){let r;try{r=await fetch(url,{...opt,signal})}catch(e){if(signal&&signal.aborted)throw {code:'cancelled'};throw new HErr(0,'bağlantı hatası')}
-  const t=await r.text();if(!r.ok)throw new HErr(r.status,(t.match(/"message"\s*:\s*"([^"]{0,160})/)||[])[1]||('HTTP '+r.status));try{return JSON.parse(t)}catch(e){return t}}
+/* her istekte zaman sınırı; kullanıcı durdurursa 'cancelled' */
+async function req(url,opt,signal,ms){const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms||110000),on=()=>c.abort();if(signal){if(signal.aborted)c.abort();else signal.addEventListener('abort',on,{once:true})}
+  const end=()=>{clearTimeout(tm);if(signal)signal.removeEventListener('abort',on)};let r,t;
+  try{r=await fetch(url,{...opt,signal:c.signal});t=await r.text()}catch(e){end();if(signal&&signal.aborted)throw {code:'cancelled'};throw new HErr(0,c.signal.aborted?'zaman aşımı (yanıt gelmedi)':'bağlantı hatası')}
+  end();if(!r.ok){const m=(t.match(/"message"\s*:\s*"([^"]{0,200})/)||[])[1]||('HTTP '+r.status);
+    throw new HErr(r.status,(r.status===429?'kota/limit doldu (429) ':r.status===401||r.status===403?'anahtar geçersiz ya da izin yok ('+r.status+') ':r.status===404?'model yok (404) ':'('+r.status+') ')+m)}
+  try{return JSON.parse(t)}catch(e){return t}}
 const cache=(k,ms,fn)=>async()=>{try{const c=JSON.parse(localStorage.getItem('aim-'+k)||'null');if(c&&Date.now()-c.t<ms&&c.v.length)return c.v}catch(e){}const v=await fn();try{localStorage.setItem('aim-'+k,JSON.stringify({t:Date.now(),v}))}catch(e){}return v};
 const ver=n=>{const m=n.match(/(\d+(?:\.\d+)?)/);return m?+m[1]:0};
-function gemModels(key){return cache('gemini',864e5,async()=>{const r=await req('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(key),{});
-  return (r.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/','')).filter(n=>/^gemini-\d+(\.\d+)?-(pro|flash)(-preview(-[\d-]+)?|-latest|-\d{3})?$/.test(n))
-    .sort((a,b)=>ver(b)-ver(a)||(/pro/.test(b)-/pro/.test(a))||(/preview/.test(a)-/preview/.test(b)))})()}
-function orModels(){return cache('openrouter',864e5,async()=>{const r=await req('https://openrouter.ai/api/v1/models',{});
-  return (r.data||[]).filter(m=>m.pricing&&+m.pricing.prompt===0&&+m.pricing.completion===0&&((m.architecture&&(m.architecture.input_modalities||[]).includes('image'))||/vl|vision/i.test(m.id))).sort((a,b)=>(b.context_length||0)-(a.context_length||0)).map(m=>m.id)})()}
-function groqModels(key){return cache('groq',864e5,async()=>{const r=await req('https://api.groq.com/openai/v1/models',{headers:{Authorization:'Bearer '+key}});
-  return (r.data||[]).map(m=>m.id).filter(id=>/llama-4|vision|scout|maverick|-vl|vl-/i.test(id)).sort((a,b)=>(/maverick/.test(b)-/maverick/.test(a)))})()}
-async function oaChat(url,key,model,prompt,imgs,signal,extra){const content=[{type:'text',text:prompt},...imgs.map(u=>({type:'image_url',image_url:{url:'data:image/jpeg;base64,'+u}}))];
-  const r=await req(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key,...(extra||{})},body:JSON.stringify({model,temperature:0,messages:[{role:'user',content}],response_format:{type:'json_object'}})},signal);
+/* Gemini: ücretsiz planda Flash modeller var, Pro modellerin ücretsiz kotası yok -> önce Flash */
+const gRank=n=>/flash-lite/.test(n)?1:/flash/.test(n)?0:2,gVer=n=>/^gemini-(pro|flash)/.test(n)?99:ver(n);
+function gemModels(key){return cache('gemini2',864e5,async()=>{const r=await req('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(key),{},null,20000);
+  return (r.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/','')).filter(n=>/^gemini-(\d+(\.\d+)?-)?(pro|flash|flash-lite)(-preview(-[\w-]+)?|-latest|-\d{3})?$/.test(n))
+    .sort((a,b)=>gRank(a)-gRank(b)||gVer(b)-gVer(a)||(/preview/.test(a)-/preview/.test(b)))})()}
+/* OpenRouter ve Groq: tüm model listesi saklanır; görsel için resim alanlar, metin için en iyi metin modelleri */
+function orAll(){return cache('openrouter2',864e5,async()=>{const r=await req('https://openrouter.ai/api/v1/models',{},null,20000);
+  return (r.data||[]).filter(m=>m.pricing&&+m.pricing.prompt===0&&+m.pricing.completion===0).map(m=>({id:m.id,c:m.context_length||0,img:!!((m.architecture&&(m.architecture.input_modalities||[]).includes('image'))||/vl|vision/i.test(m.id))}))})()}
+const orPref=id=>/gpt-oss-120b/.test(id)?0:/deepseek|qwen3|llama-3\.3-70b|gemini/.test(id)?1:/gemma|mistral|llama/.test(id)?2:3;
+async function orModels(vis){const L=await orAll();return (vis?L.filter(m=>m.img).sort((a,b)=>b.c-a.c):L.slice().sort((a,b)=>orPref(a.id)-orPref(b.id)||b.c-a.c)).map(m=>m.id)}
+function groqAll(key){return cache('groq2',864e5,async()=>{const r=await req('https://api.groq.com/openai/v1/models',{headers:{Authorization:'Bearer '+key}},null,20000);return (r.data||[]).filter(m=>m.active!==false).map(m=>m.id)})()}
+const gqPref=id=>/gpt-oss-120b/.test(id)?0:/qwen3|kimi/.test(id)?1:/gpt-oss-20b/.test(id)?2:/llama-3\.3-70b/.test(id)?3:5;
+async function groqModels(key,vis){const L=await groqAll(key);
+  return vis?L.filter(id=>/llama-4|vision|scout|maverick|-vl\b|vl-|qwen3\.\d+-\d+b|qwen.*vl|muse|gemma-3/i.test(id)):L.filter(id=>!/whisper|tts|guard|orpheus|playai|distil|compound|safeguard|embed/i.test(id)).sort((a,b)=>gqPref(a)-gqPref(b))}
+async function oaChat(url,key,model,prompt,imgs,signal,extra){const content=imgs.length?[{type:'text',text:prompt},...imgs.map(u=>({type:'image_url',image_url:{url:'data:image/jpeg;base64,'+u}}))]:prompt;
+  const go=rf=>req(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key,...(extra||{})},body:JSON.stringify({model,temperature:0,messages:[{role:'user',content}],...(rf?{response_format:{type:'json_object'}}:{})})},signal);
+  let r;try{r=await go(true)}catch(e){if(e&&e.status===400&&/response_format|json/i.test(e.message||''))r=await go(false);else throw e}
   return parseJ(r.choices&&r.choices[0]&&r.choices[0].message&&r.choices[0].message.content)}
 async function runProv(p,key,prompt,imgs,signal,log){
-  if(p==='gemini'){const ms=(getKeys().geminiModel?[getKeys().geminiModel]:await gemModels(key)).slice(0,4);if(!ms.length)throw new HErr(0,'uygun model yok');
+  const vis=imgs.length>0;
+  if(p==='gemini'){const ms=(getKeys().geminiModel?[getKeys().geminiModel]:await gemModels(key)).slice(0,5);if(!ms.length)throw new HErr(0,'uygun model yok');
     for(const m of ms){try{const r=await req('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({contents:[{parts:[{text:prompt},...imgs.map(d=>({inline_data:{mime_type:'image/jpeg',data:d}}))]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})},signal);
         const t=(r.candidates&&r.candidates[0]&&r.candidates[0].content&&r.candidates[0].content.parts||[]).map(x=>x.text||'').join('');return {v:parseJ(t),m}}
-      catch(e){if(e&&e.code==='cancelled')throw e;log.push('Gemini '+m+': '+e.message);if(e.status===400&&/API key/i.test(e.message))throw e}}
+      catch(e){if(e&&e.code==='cancelled')throw e;log.push('Gemini '+m+': '+e.message);if((e.status===400&&/API key/i.test(e.message))||e.status===401||e.status===403)throw new HErr(e.status,'anahtar kabul edilmedi')}}
     throw new HErr(0,'Gemini modelleri olmadı')}
-  if(p==='groq'){const ms=(getKeys().groqModel?[getKeys().groqModel]:await groqModels(key)).slice(0,2);if(!ms.length)throw new HErr(0,'görsel model yok');
-    for(const m of ms){try{return {v:await oaChat('https://api.groq.com/openai/v1/chat/completions',key,m,prompt,imgs.slice(0,5),signal),m}}catch(e){if(e&&e.code==='cancelled')throw e;log.push('Groq '+m+': '+e.message)}}throw new HErr(0,'Groq olmadı')}
-  if(p==='openrouter'){const ms=(getKeys().openrouterModel?[getKeys().openrouterModel]:await orModels()).slice(0,3);if(!ms.length)throw new HErr(0,'ücretsiz görsel model yok');
-    for(const m of ms){try{return {v:await oaChat('https://openrouter.ai/api/v1/chat/completions',key,m,prompt,imgs,signal,{'X-Title':'Makoc'}),m}}catch(e){if(e&&e.code==='cancelled')throw e;log.push('OpenRouter '+m+': '+e.message)}}throw new HErr(0,'OpenRouter olmadı')}
+  if(p==='groq'){const ms=(getKeys().groqModel?[getKeys().groqModel]:await groqModels(key,vis)).slice(0,2);if(!ms.length)throw new HErr(0,vis?'Groq\'da şu an görsel okuyan model yok':'uygun model yok');
+    for(const m of ms){try{return {v:await oaChat('https://api.groq.com/openai/v1/chat/completions',key,m,prompt,imgs.slice(0,3),signal),m}}catch(e){if(e&&e.code==='cancelled')throw e;log.push('Groq '+m+': '+e.message);if(e.status===401)break}}throw new HErr(0,'Groq olmadı')}
+  if(p==='openrouter'){const ms=(getKeys().openrouterModel?[getKeys().openrouterModel]:await orModels(vis)).slice(0,3);if(!ms.length)throw new HErr(0,vis?'ücretsiz görsel model yok':'ücretsiz model yok');
+    for(const m of ms){try{return {v:await oaChat('https://openrouter.ai/api/v1/chat/completions',key,m,prompt,imgs,signal,{'X-Title':'Makoc'}),m}}catch(e){if(e&&e.code==='cancelled')throw e;
+      log.push('OpenRouter '+m+': '+e.message+(/data policy|privacy/i.test(e.message)?' — OpenRouter ayarlarında (Privacy) ücretsiz modellere izin ver':''));if(e.status===401)break}}throw new HErr(0,'OpenRouter olmadı')}
   if(p==='openai'){const m=getKeys().openaiModel||'gpt-4.1-mini';return {v:await oaChat('https://api.openai.com/v1/chat/completions',key,m,prompt,imgs,signal),m}}}
 const AI={
   limits:async()=>{const k=getKeys();return PROV.some(([p])=>k[p])?{images:{maxCount:5,maxInputBytes:4e6,mediaTypes:['image/jpeg','image/png','image/webp']},modelTiers:['default','complex']}:{}},
@@ -56,11 +71,13 @@ const AI={
     for(const [p,name] of PROV){if(!k[p])continue;try{const r=await runProv(p,k[p],prompt,imgs,o.signal,log);if(r.v&&typeof r.v==='object'){r.v.__by=name+' ('+r.m+')';return r.v}}
       catch(e){if(e&&e.code==='cancelled')throw e;log.push(name+': '+(e&&e.message||e))}}
     const err=new Error(log.join(' · '));err.code='all_failed';throw err},
-  test:async p=>{const k=getKeys()[p];if(!k)return 'anahtar yok';try{const ms=p==='gemini'?await gemModels(k):p==='groq'?await groqModels(k):p==='openrouter'?await orModels():null;
+  test:async p=>{const k=getKeys()[p];if(!k)return 'anahtar yok';try{const ms=p==='gemini'?await gemModels(k):p==='groq'?await groqModels(k,false):p==='openrouter'?await orModels(false):null;
     if(p==='openrouter'){await req('https://openrouter.ai/api/v1/key',{headers:{Authorization:'Bearer '+k}})}
     if(p==='openai'){await req('https://api.openai.com/v1/models',{headers:{Authorization:'Bearer '+k}});return 'anahtar geçerli'}
-    return ms&&ms.length?'hazır · '+ms.slice(0,2).join(', '):'anahtar geçerli ama görsel okuyabilen ücretsiz model bulunamadı'}catch(e){return 'hata: '+e.message}}};
-window.AI=AI;
+    if(p==='gemini')return ms&&ms.length?'hazır · '+ms.slice(0,2).join(', '):'anahtar geçerli ama uygun model bulunamadı';
+    const vs=p==='groq'?await groqModels(k,true):await orModels(true);
+    return ms&&ms.length?'hazır · '+ms[0]+(vs.length?' · görsel: '+vs[0]:' · fotoğraf okuyan model yok (PDF karneler yine okunur)'):'anahtar geçerli ama uygun model bulunamadı'}catch(e){return 'hata: '+e.message}}};
+window.AI=AI;window.AIT={gemModels,groqModels,orModels,req};
 window.claude={use:async n=>{
   if(n==='user'){const f=await fb();return f&&f.user?{id:async()=>f.user.uid}:null}
   if(n==='db'){const f=await fb();if(!f||!f.user)return null;const {F,db}=f;
