@@ -64,7 +64,7 @@ window.AI=AI;
 window.claude={use:async n=>{
   if(n==='user'){const f=await fb();return f&&f.user?{id:async()=>f.user.uid}:null}
   if(n==='db'){const f=await fb();if(!f||!f.user)return null;const {F,db}=f;
-    return {collection:p=>{const pr=p.split('/'),uid=pr[2],sub=pr[3]==='_y'?'yedek':pr[3]==='_d'?'deneme':'gorevler',c=F.collection(db,'users',uid,sub);
+    return {collection:p=>{const pr=p.split('/'),uid=pr[2],sub=pr[3]==='_y'?'yedek':pr[3]==='_d'?'deneme':pr[3]==='_k'?'kaynak':'gorevler',c=F.collection(db,'users',uid,sub);
       const wrap=s=>({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()}))});
       return {get:async()=>wrap(await F.getDocs(c)),
         /* yalnızca belirli bir zamandan sonra değişen görevler (uygulamaya geri dönünce hafif yenileme) */
