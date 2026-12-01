@@ -263,6 +263,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--mark);box-shadow:0 0 
 
 .tbtns{display:flex;gap:8px}
 #bellbtn{position:relative}
+.nclr{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding-bottom:4px}
 .badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--mark);color:var(--on);font-size:.68rem;font-weight:700;display:grid;place-items:center;padding:0 5px;border:2px solid var(--paper)}
 .nh{margin:12px 0 6px;font-family:var(--display);font-size:.9rem}
 .nrow{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--dc);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;flex-direction:column;gap:8px}
@@ -1939,20 +1940,26 @@ let _bn=-1;function revBadge(){const td=iso(new Date()),n=revList().filter(r=>r.
 function openNotif(){
   const today=iso(new Date()),L=revList(),due=L.filter(r=>r.eff<=today),soon=L.filter(r=>r.eff>today&&r.eff<=addD(today,7)),RQ=rqList();
   const dt=s=>parse(s).getDate()+' '+MN[parse(s).getMonth()].slice(0,3);
-  const acts=(g,k,s,isRq)=>'<div class="nact"><button class="btn sm primary" data-ra="add" data-g="'+esc(g)+'" data-k="'+esc(k)+'" data-s="'+s+'">Programa ekle</button>'+(isRq?'<button class="btn sm" data-ra="rqx" data-g="'+esc(g)+'" data-k="'+esc(k)+'">Kaldır</button>':'<button class="btn sm" data-ra="done" data-g="'+esc(g)+'" data-k="'+esc(k)+'">Yaptım</button><button class="btn sm" data-ra="z" data-g="'+esc(g)+'" data-k="'+esc(k)+'">Yarın</button>')+'</div>';
+  const acts=(g,k,s,isRq)=>'<div class="nact"><button class="btn sm primary" data-ra="add" data-g="'+esc(g)+'" data-k="'+esc(k)+'" data-s="'+s+'">Programa ekle</button>'+(isRq?'<button class="btn sm" data-ra="rqx" data-g="'+esc(g)+'" data-k="'+esc(k)+'">Kaldır</button>':'<button class="btn sm" data-ra="done" data-g="'+esc(g)+'" data-k="'+esc(k)+'">Yaptım</button><button class="btn sm" data-ra="z" data-g="'+esc(g)+'" data-k="'+esc(k)+'">Yarın</button><button class="btn sm" data-ra="x" data-g="'+esc(g)+'" data-k="'+esc(k)+'">Sil</button>')+'</div>';
   const row=(r,isDue)=>'<div class="nrow" style="--dc:'+dcolor(r.g)+'"><div><span class="ng"><span class="dsw"></span>'+esc(r.g)+'</span><b>'+esc(r.k)+'</b><span class="m">'+(r.s+1)+'. tekrar · tamamlandı '+dt(r.fin)+' · '+r.iv+' gün sonra'+(isDue?(r.eff<today?' · '+Math.round((parse(today)-parse(r.eff))/864e5)+' gün gecikti':' · bugün'):' · '+dt(r.eff))+'</span>'+
     (r.plan?'<span class="st p">Programda · '+dt(r.plan)+'</span>':'')+'</div>'+(isDue&&!r.plan?acts(r.g,r.k,r.s,false):'')+'</div>';
   const rqrow=r=>'<div class="nrow" style="--dc:'+dcolor(r.g)+'"><div><span class="ng"><span class="dsw"></span>'+esc(r.g)+'</span><b>'+esc(r.k)+'</b><span class="m">Deneme analizinden eklendi · '+dt(r.d)+'</span>'+(r.plan?'<span class="st p">Programda · '+dt(r.plan)+'</span>':'')+'</div>'+(r.plan?'':acts(r.g,r.k,'rq',true))+'</div>';
+  const clr=due.filter(r=>!r.plan).length+RQ.filter(r=>!r.plan).length;
   openSheet('<div class="ph"><h2>Bildirimler</h2><button class="x" id="close" aria-label="Kapat">×</button></div><div class="pb">'+
+    (clr?'<div class="nclr"><button class="btn sm danger" id="nclr">Bildirimleri temizle ('+clr+')</button><span class="hint">Silinen konuların tekrarı bugünden itibaren yeniden sayılır, aralık dolunca tekrar hatırlatılır.</span></div>':'')+
     '<h4 class="nh">Tekrar zamanı gelenler · '+due.length+'</h4>'+(due.length?due.map(r=>row(r,true)).join(''):'<p class="hint">Şu an zamanı gelen tekrar yok.</p>')+
     (RQ.length?'<h4 class="nh">Denemeden tekrara koyduklarım · '+RQ.length+'</h4>'+RQ.map(rqrow).join(''):'')+
     '<h4 class="nh">Önümüzdeki 7 gün · '+soon.length+'</h4>'+(soon.length?soon.map(r=>row(r,false)).join(''):'<p class="hint">Yakında tekrar yok.</p>')+
     '<p class="hint">Konu "Tamamlandı" olunca (otomatik ya da elle) tekrar tarihleri o dersin aralığına göre hesaplanır; aralığı İlerleme\'de dersin sayfasının altından ya da Ayarlar → Tekrar aralıkları\'ndan değiştirebilirsin. Programa eklediğin tekrar görevini bitirince sıradaki tekrar kendiliğinden kurulur.</p></div>');
   $('close').onclick=closeSheet;
+  if($('nclr'))$('nclr').onclick=e=>{if(!armDel(e.currentTarget))return;const bR=JSON.parse(JSON.stringify(S.rev||{})),bQ=JSON.parse(JSON.stringify(S.rq||{}));
+    const rev={...(S.rev||{})};due.filter(r=>!r.plan).forEach(r=>{rev[r.g]={...(rev[r.g]||{}),[r.k]:{s:r.s,d:today,z:null}}});S.rev=rev;
+    const rq={...(S.rq||{})};RQ.filter(r=>!r.plan).forEach(r=>{const m={...(rq[r.g]||{})};delete m[r.k];rq[r.g]=m});S.rq=rq;saveSettings();revBadge();openNotif();
+    toast(clr+' bildirim temizlendi',()=>{S.rev=bR;S.rq=bQ;saveSettings();revBadge();if(!$('sheetwrap').hidden)openNotif()})};
   $('panel').querySelectorAll('[data-ra]').forEach(b=>b.onclick=()=>{const g=b.dataset.g,k=b.dataset.k,a=b.dataset.ra;
     if(a==='add'){closeSheet();openRevAdd(g,k,b.dataset.s==='rq'?'rq':+b.dataset.s);return}
     if(a==='rqx'){setRQ(g,k,null);toast('Kaldırıldı')}
-    else{const r=L.find(x=>x.g===g&&x.k===k);if(a==='done')setRev(g,k,{s:r.s+1,d:today,z:null});else setRev(g,k,{s:r.s,d:r.d,z:addD(today,1)});toast(a==='done'?'Tekrar işlendi':'Yarın hatırlatılacak')}
+    else{const r=L.find(x=>x.g===g&&x.k===k);if(a==='done')setRev(g,k,{s:r.s+1,d:today,z:null});else if(a==='x')setRev(g,k,{s:r.s,d:today,z:null});else setRev(g,k,{s:r.s,d:r.d,z:addD(today,1)});toast(a==='done'?'Tekrar işlendi':a==='x'?'Silindi · aralık dolunca yeniden hatırlatılır':'Yarın hatırlatılacak')}
     revBadge();openNotif()});
 }
 function openRevAdd(g,k,s){const i=MUF[g].findIndex(x=>x[0]===k),map=MK[g],st=itemStatus(),sp=g.indexOf(' ');
