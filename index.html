@@ -1099,7 +1099,11 @@ const daysLbl=ds=>{ds=[...ds].sort();const j=ds.join();return ds.length===7?'Her
 let _rutEnd='',_rutDay='',LOCAL_ONLY=false,_genBusy=false,_genWait=0;
 const RUT=()=>Object.values(S.rut||{}).sort((a,b)=>a.from<b.from?-1:a.from>b.from?1:String(a.title).localeCompare(b.title,'tr'));
 const rutEnd=()=>{const e=[addD(today,6),addD(weekStart,6),monthOpen&&monthCur?mEnd(monthCur):''].sort().pop(),m=addD(today,55);return e<m?e:m};
-const rutTask=(r,d)=>({id:'r'+r.id+'d'+d,date:d,cat:r.cat,done:false,note:r.note||'',dk:+r.dk||0,order:nextOrder(d),title:r.title,ders:r.ders||'',exam:r.exam||'',soru:+r.soru||0,refs:[],rid:r.id,rdate:d});
+function rutNext(r){const src=SRC.find(s=>s.type==='den'&&s.name===r.kaynak&&s.exam===r.exam&&s.ders===r.ders);if(!src)return null;const st=itemStatus();
+  return src.items.map((x,i)=>ITEM[src.id+'#'+i]).find(it=>it&&!st[it.k]?.done&&!st[it.k]?.plan)||null}
+const rutTask=(r,d)=>{const t={id:'r'+r.id+'d'+d,date:d,cat:r.cat,done:false,note:r.note||'',dk:+r.dk||0,order:nextOrder(d),title:r.title,ders:r.ders||'',exam:r.exam||'',soru:+r.soru||0,refs:[],rid:r.id,rdate:d};
+  if(r.cat==='den'&&r.kaynak){const it=rutNext(r);if(!it)return null;Object.assign(t,{title:it.ad,kaynak:r.kaynak,refs:[it.k],soru:it.soru||0,dk:+r.dk||(it.meta&&+it.meta.dk)||Math.round((it.soru||0)*2)})}
+  return t};
 /* Eksik rutin günlerini üret. Hesap bağlıysa önce sunucuya sorulur: başka cihaz o günü zaten oluşturup
    değiştirdiyse (ör. tamamladıysa) onun hâli alınır, üstüne yazılmaz. Çevrimdışıysa üretim sonraya kalır. */
 async function genRut(){const R=RUT();if(!(col||LOCAL_ONLY)||!R.length)return true;const end=rutEnd(),cand=[];let pr=false;
@@ -1109,9 +1113,9 @@ async function genRut(){const R=RUT();if(!(col||LOCAL_ONLY)||!R.length)return tr
   const ref=col&&col.doc(cand[0][2]);
   if(ref&&typeof ref.get==='function'){let got;try{got=await Promise.all(cand.map(([,,id])=>col.doc(id).get()))}catch(e){return false}
     let ch=0;cand.forEach(([r,d,id],i)=>{if(T[id])return;const x=got[i],v=x&&typeof x.data==='function'?x.data():null;
-      if(v&&v.date){T[id]=v;ch++}else if(!(((S.rskip||{})[r.id]||{})[d])&&(S.rut||{})[r.id]){put(rutTask(r,d));ch++}});
+      if(v&&v.date){T[id]=v;ch++}else if(!(((S.rskip||{})[r.id]||{})[d])&&(S.rut||{})[r.id]){const nt=rutTask(r,d);if(nt){put(nt);ch++}}});
     if(ch){local();render0()}return true}
-  cand.forEach(([r,d])=>put(rutTask(r,d)));render0();return true}
+  cand.forEach(([r,d])=>{const nt=rutTask(r,d);if(nt)put(nt)});render0();return true}
 function rutTick(){if(!(col||LOCAL_ONLY)||!RUT().length||_genBusy||Date.now()<_genWait)return;const e=rutEnd();
   if(e>_rutEnd||_rutDay!==today){const e0=_rutEnd,d0=_rutDay;_rutEnd=e;_rutDay=today;_genBusy=true;
     genRut().then(ok=>{_genBusy=false;if(!ok){_rutEnd=e0;_rutDay=d0;_genWait=Date.now()+60000}},()=>{_genBusy=false;_rutEnd=e0;_rutDay=d0;_genWait=Date.now()+60000})}}
@@ -1124,15 +1128,15 @@ function wireRut(){const P=$('panel');P.querySelectorAll('[data-re]').forEach(b=
   if($('rutadd'))$('rutadd').onclick=()=>{F={cat:'ser',date:today,refs:[],manual:true,note:'',speed:S.speed,rmode:'all',days:[],dk:30};drawForm()}}
 function openRut(rid){const r=(S.rut||{})[rid];if(!r)return;const j=[...r.days].sort().join();
   F={cat:r.cat,date:r.from>today?r.from:today,refs:[],manual:true,note:r.note||'',speed:S.speed,title:r.title,dk:+r.dk||0,exam:r.exam||'',ders:r.ders||'',soru:r.soru||'',
-    rutEdit:r.id,rmode:r.days.length===7?'all':j==='0,1,2,3,4'?'wd':'sel',days:[...r.days]};drawForm()}
+    rutEdit:r.id,kaynak:r.kaynak||'',rmode:r.days.length===7?'all':j==='0,1,2,3,4'?'wd':'sel',days:[...r.days]};drawForm()}
 function saveRut(){const r=(S.rut||{})[F.rutEdit];if(!r){closeSheet();return}
   if(F.rmode==='no'){delRut(r.id);return}
   const days=rutDays();if(!days.length){toast('En az bir gün seç');return}
   const title=(F.title||'').trim()||(F.cat==='gd'?(F.exam||'TYT')+' Genel Deneme':'');if(!title){toast(F.cat==='den'?'Deneme adını yaz':'Görev adını yaz');return}if(F.cat==='den'&&!F.ders){toast('Dersi seç');return}
-  const nr={...r,title,dk:+F.dk||0,note:F.note||'',ders:F.ders||'',exam:F.cat==='den'||F.cat==='gd'?F.exam||'':'',soru:F.cat==='gd'?(F.exam==='AYT'?80:120):+F.soru||0,days};
+  const nr=r.kaynak?{...r,dk:F.manual&&+F.dk?+F.dk:+r.dk||0,note:F.note||'',days}:{...r,title,dk:+F.dk||0,note:F.note||'',ders:F.ders||'',exam:F.cat==='den'||F.cat==='gd'?F.exam||'':'',soru:F.cat==='gd'?(F.exam==='AYT'?80:120):+F.soru||0,days};
   S.rut={...S.rut,[r.id]:nr};saveSettings();
   Object.values(T).filter(t=>t.rid===r.id&&!t.done&&t.date>=today).forEach(t=>{if(!days.includes(wdOf(t.rdate||t.date))){delete T[t.id];removeTask(t.id)}
-    else{Object.assign(t,{title:nr.title,dk:nr.dk,note:nr.note,ders:nr.ders,exam:nr.exam,soru:nr.soru});put(t)}});
+    else{if(r.kaynak)Object.assign(t,{note:nr.note,...(nr.dk?{dk:nr.dk}:{})});else Object.assign(t,{title:nr.title,dk:nr.dk,note:nr.note,ders:nr.ders,exam:nr.exam,soru:nr.soru});put(t)}});
   _rutEnd='';closeSheet();render();toast('Rutin güncellendi')}
 function delRut(rid){const r=(S.rut||{})[rid];if(!r)return;const sk=(S.rskip||{})[rid];
   const gone=Object.values(T).filter(t=>t.rid===rid&&!t.done&&t.date>=today);gone.forEach(t=>{delete T[t.id];removeTask(t.id)});
@@ -1637,7 +1641,7 @@ function calcDk(){
 }
 function drawFormKeep(){const pb=$('pb'),y=pb?pb.scrollTop:0;drawForm();if($('pb'))$('pb').scrollTop=y}
 function drawForm(){
-  const isSrc=F.cat==='video'||F.cat==='sb';if(F.cat==='den'&&F.kaynak&&!F.rutEdit)F.rmode=undefined;
+  const isSrc=F.cat==='video'||F.cat==='sb';
   let b=(F.rev?'<div class="revban">Tekrar · <b>'+esc(F.rev.k)+'</b> · '+(F.rev.s+1)+'. tekrar</div>':'')+'<div class="cats" id="cats">'+Object.entries(CATS).map(([k,v])=>'<button class="cat-'+k+'" data-c="'+k+'" aria-pressed="'+(F.cat===k)+'"'+(F.edit||(F.rutEdit&&k!==F.cat)?' disabled':'')+'>'+v+'</button>').join('')+'</div>';
   if(!F.rutEdit)b+='<div class="f"><label for="fdate">'+(F.rmode&&F.rmode!=='no'?'Başlangıç günü':'Görev günü')+'</label><input type="date" id="fdate" value="'+F.date+'"></div>';
   if(isSrc){
@@ -1673,7 +1677,7 @@ function drawForm(){
     const GS=uniq([...SRC.map(s=>s.exam+' '+s.ders),...Object.keys(MUF)]).map(g=>[g.slice(0,g.indexOf(' ')),g.slice(g.indexOf(' ')+1)]),exams=uniq(GS.map(x=>x[0])),derss=uniq(GS.filter(x=>x[0]===F.exam).map(x=>x[1]));
     b+='<div class="g2"><div class="f"><label for="fexam">Sınav</label><select id="fexam" data-k="exam">'+opts(exams,F.exam,'Sınav seç')+'</select></div>'+
       '<div class="f"><label for="fders">Ders</label><select id="fders" data-k="ders"'+(F.exam?'':' disabled')+'>'+opts(derss,F.ders,F.exam?'Ders seç':'Önce sınav seç')+'</select></div></div>';
-    const dss=F.rutEdit?[]:SRC.filter(s=>s.type==='den'&&!s.hidden&&s.exam===F.exam&&s.ders===F.ders),src=dss.find(s=>s.name===F.kaynak);if(F.kaynak&&!src)F.kaynak='';
+    const dss=F.rutEdit?[]:SRC.filter(s=>s.type==='den'&&!s.hidden&&s.exam===F.exam&&s.ders===F.ders),src=dss.find(s=>s.name===F.kaynak);if(F.kaynak&&!src&&!F.rutEdit)F.kaynak='';
     if(dss.length)b+='<div class="f"><label for="fkay">Deneme kitabı</label><select id="fkay" data-k="kaynak">'+'<option value="">Listede yok, elle gireceğim</option>'+dss.map(s=>'<option'+(s.name===F.kaynak?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></div>';
     if(!F.rutEdit)b+='<button type="button" class="linkbtn" id="kaddf">+ Listede olmayan deneme kitabı ekle</button>';
     if(src){const st=itemStatus(),its=src.items.map((r,i)=>ITEM[src.id+'#'+i]),own=new Set(F.edit?(T[F.id]?.refs||[]):[]),
@@ -1684,6 +1688,7 @@ function drawForm(){
         const tag=s.done?'<span class="st d">Bitti</span>':(s.plan&&!own.has(it.k))?'<span class="st p">'+esc(parse(s.plan).getDate()+' '+MN[parse(s.plan).getMonth()].slice(0,3))+'</span>':(it===nx?'<span class="st nx">Sıradaki</span>':'');
         b+='<div class="it'+(s.done?' isdone':'')+(it===nx?' next':'')+'" '+(it===nx?'id="nextit"':'')+' role="radio" tabindex="0" aria-checked="'+on+'" data-ref="'+it.k+'"><span class="cb rd">'+CHECK+'</span><span><span class="n">'+esc(it.ad)+'</span>'+tag+'<br><span class="m">'+esc(denMeta(it))+'</span></span><span class="r num">'+(it.soru||0)+' soru</span></div>'});
       b+='</div>'}
+    else if(F.rutEdit&&F.kaynak)b+='<p class="hint" style="margin:0">Kitap: <b>'+esc(F.kaynak)+'</b></p>';
     else b+='<div class="f"><label for="fsoru">Soru sayısı</label><input id="fsoru" data-k="soru" type="number" min="0" value="'+esc(F.soru||'')+'"></div>'+
       '<div class="f"><label for="ftitle">Deneme adı</label><input id="ftitle" data-k="title" value="'+esc(F.title||'')+'" placeholder="ör. 3D Branş Deneme 5"></div>';
   }else{
@@ -1691,7 +1696,8 @@ function drawForm(){
       '<div class="f"><label for="fders2">Ders (isteğe bağlı)</label><input id="fders2" data-k="ders" value="'+esc(F.ders||'')+'"></div>';
   }
   b+='<div class="f"><label for="fnote">Not (isteğe bağlı)</label><textarea id="fnote" data-k="note">'+esc(F.note||'')+'</textarea></div>';
-  if(!isSrc&&!(F.cat==='den'&&F.kaynak)&&(!F.edit||F.rutEdit)){const rm=F.rmode||'no',ds=F.days||[];
+  if(!isSrc&&(!F.edit||F.rutEdit)){const rm=F.rmode||'no',ds=F.days||[];
+    if(F.cat==='den'&&F.kaynak&&rm!=='no')b+='<p class="hint" style="margin:0">Rutin: seçtiğin her gün <b>'+esc(F.kaynak)+'</b> kitabındaki sıradaki deneme kendiliğinden eklenir'+(F.rutEdit?'':' (ilk gün yukarıda seçtiğin deneme)')+'. Kitap bitince durur.</p>';
     b+='<div class="f"><label>Tekrarla</label><div class="seg" id="rseg">'+[['no',F.rutEdit?'Kapat':'Yok'],['all','Her gün'],['wd','Hafta içi'],['sel','Seç']].map(([v,l])=>'<button type="button" data-r="'+v+'" aria-pressed="'+(rm===v)+'">'+l+'</button>').join('')+'</div>'+
       (rm==='sel'?'<div class="dchips" id="rdays">'+DN.map((g,i)=>'<button type="button" data-d="'+i+'" aria-pressed="'+ds.includes(i)+'">'+g+'</button>').join('')+'</div>':'')+
       '<p class="hint" style="margin:0">'+(rm==='no'?(F.rutEdit?'Kapatırsan rutin silinir; geçmiş ve tamamlanmış görevler kalır.':'Her gün ya da belirli günlerde tekrar eden bir görevse seç; takvimine kendiliğinden eklenir.'):
@@ -1764,7 +1770,8 @@ function saveForm(){
   if(isSrc&&!F.refs.length){toast(F.cat==='sb'?'En az bir test seç':'En az bir video seç');return}
   if(F.cat==='den'&&!F.ders){toast('Dersi seç');return}
   const denIt=F.cat==='den'&&F.kaynak&&F.refs.length?ITEM[F.refs[0]]:null;
-  if(F.cat==='den'&&F.kaynak&&!denIt){toast('Bir deneme seç');return}
+  const kRut=F.cat==='den'&&!!F.kaynak&&!F.edit&&!!F.rmode&&F.rmode!=='no';
+  if(F.cat==='den'&&F.kaynak&&!denIt&&!kRut){toast('Bir deneme seç');return}
   if(!isSrc&&!denIt&&F.cat!=='gd'&&!(F.title||'').trim()){toast(F.cat==='den'?'Deneme adını yaz':'Görev adını yaz');$('ftitle')&&$('ftitle').focus();return}
   const its=F.refs.map(r=>ITEM[r]).filter(Boolean);
   const t={id:F.id||uid(),date:F.date||cur,cat:F.cat,done:F.edit?!!T[F.id]?.done:false,note:F.note||'',dk:+F.dk||0,
@@ -1783,9 +1790,9 @@ function saveForm(){
     const o=F.edit&&T[F.id];if(o&&o.den)t.den=o.den}
   else{Object.assign(t,{title:F.title.trim(),ders:F.ders||'',exam:F.cat==='den'?F.exam||'':'',soru:+F.soru||0,refs:[]});if(F.cat==='den'&&F.ders)S.last.den={exam:F.exam,ders:F.ders,kaynak:''}}
   S.last.cat=F.cat;
-  let nr=null;if(!isSrc&&!denIt&&!F.edit&&F.rmode&&F.rmode!=='no'){const days=rutDays();if(!days.length){toast('Tekrar için en az bir gün seç');return}
-    nr={id:uid(),title:t.title,cat:t.cat,dk:t.dk,days,note:t.note,exam:t.exam||'',ders:t.ders||'',soru:t.soru||0,from:t.date};S.rut={...(S.rut||{}),[nr.id]:nr};
-    if(days.includes(wdOf(t.date))){t.id='r'+nr.id+'d'+t.date;t.rid=nr.id;t.rdate=t.date}_rutEnd=''}
+  let nr=null;if(!isSrc&&(!denIt||kRut)&&!F.edit&&F.rmode&&F.rmode!=='no'){const days=rutDays();if(!days.length){toast('Tekrar için en az bir gün seç');return}
+    nr={id:uid(),title:kRut?F.kaynak:t.title,cat:t.cat,dk:kRut?(F.manual?t.dk:0):t.dk,days,note:t.note,exam:t.exam||F.exam||'',ders:t.ders||F.ders||'',soru:kRut?0:t.soru||0,from:t.date};if(kRut){nr.kaynak=F.kaynak;S.last.den={exam:F.exam,ders:F.ders,kaynak:F.kaynak}}S.rut={...(S.rut||{}),[nr.id]:nr};
+    if(days.includes(wdOf(t.date))){if(kRut&&!denIt){const nt=rutTask(nr,t.date);if(nt)Object.assign(t,nt)}if(!kRut||t.refs.length){t.id='r'+nr.id+'d'+t.date;t.rid=nr.id;t.rdate=t.date}}_rutEnd=''}
   saveSettings();
   if(nr){if(t.rid)put(t);closeSheet();const first=t.rid?t.date:(()=>{let d=t.date;for(let i=0;i<7&&!nr.days.includes(wdOf(d));i++)d=addD(d,1);return d})();
     cur=first;weekStart=monday(cur);render();toast('Rutin eklendi · '+daysLbl(nr.days));return}
