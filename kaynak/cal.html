@@ -64,6 +64,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .dsw{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dc);margin-right:6px;vertical-align:1px}
 .act{font-size:.72rem;color:var(--muted);font-weight:500;display:block;text-align:right}
 .card.done{background:var(--done-soft)}
+.card.part{background:var(--c-video-s)}
 .card.done .ct{text-decoration:line-through;text-decoration-color:var(--done);color:var(--muted)}
 .card .main{min-width:0;display:flex;flex-direction:column;gap:3px;text-align:left;border:0;background:none;padding:0}
 .ck{font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--cc)}
@@ -710,7 +711,7 @@ function wireTheme(){[['thT','tema'],['thM','mod'],['thA','anim'],['thV','vib']]
 function dkey(t){return t.cat==='gd'?(t.exam||'TYT')+' Deneme':t.ders?(t.exam?t.exam+' '+t.ders:t.ders):''}
 function dcolor(k){if(!k)return 'var(--c-ser)';const keys=[...new Set([...SRCG0,...Object.keys(MUF)])];let i=keys.indexOf(k);
   if(i<0){let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;i=keys.length+h%PAL.length}return PAL[i%PAL.length]}
-const spent=t=>t.done?(t.actual!=null?+t.actual:+t.dk||0):0;
+const spent=t=>t.done?(t.actual!=null?+t.actual:+t.dk||0):(+t.pact||0);
 /* ---------- kişisel hız: ders bazında, bitmiş görevlerden ---------- */
 let _spd=null;
 function estOf(t){if(+t.est>0)return +t.est;const its=(t.refs||[]).map(r=>ITEM[r]).filter(Boolean);
@@ -812,7 +813,7 @@ function renderMonth(){const first=monthCur+'-01',last=mEnd(monthCur),start=mond
   $('mview').innerHTML=h;$('mview').querySelector('.mtot').textContent='Plan '+fmt(P)+' · Çalışılan '+fmt(Sp)}
 function setMonth(on){monthOpen=on;if(on)monthCur=cur.slice(0,7);try{localStorage.setItem('mk-mo',on?'1':'0')}catch(e){}_rutEnd='';render()}
 function subline(t){
-  if(t.cat==='sb')return [t.kaynak,t.refs.length+' test',t.soru!=null?t.soru+' soru':'',t.done&&t.dy?t.dy.d+' D · '+t.dy.y+' Y':''].filter(Boolean).join(' · ');
+  if(t.cat==='sb'){const n=seenN(t);return [t.kaynak,!t.done&&n?n+'/'+t.refs.length+' test bitti':t.refs.length+' test',t.soru!=null?t.soru+' soru':'',t.dy?t.dy.d+' D · '+t.dy.y+' Y':''].filter(Boolean).join(' · ')}
   if(t.cat==='ser')return t.note||'';
   if(t.cat==='gd'){const x=t.den&&D[t.den],n=x?Object.values(x.g||{}).reduce((a,o)=>{const v=netOf(o);return v==null?a:a+v},0):null;return [t.exam,t.soru?t.soru+' soru':'',n!=null?'Net '+nfmt(n):t.done?'karne eklenmedi':''].filter(Boolean).join(' · ')}
   if(t.cat==='video'){const n=seenN(t);return [t.kaynak,!t.done&&n?n+'/'+t.refs.length+' izlendi':t.refs.length+' video',(t.speed||S.speed)+'x'].filter(Boolean).join(' · ')}
@@ -840,7 +841,7 @@ function renderDay(){
     '<span class="'+(left<0?'over':'')+'">'+(left>=0?'Hedefe kalan: <b>'+esc(fmt(left))+'</b>':'Hedef aşıldı: <b class="over">'+esc(fmt(-left))+'</b>')+'</span></div>';
   $('lh').textContent=ts.length?ts.length+' görev':'Görevler';
   if(!ts.length){$('tasks').innerHTML='<div class="empty">Bu güne görev yok.<br>Sağ alttaki <b>+</b> ile ekle'+(edit?' ya da başka günden buraya sürükle':'')+'.</div>';return}
-  $('tasks').innerHTML=ts.map(t=>'<div class="card cat-'+t.cat+(t.done?' done':'')+(edit?' edit':'')+'" data-id="'+t.id+'" style="--dc:'+dcolor(dkey(t))+'">'+
+  $('tasks').innerHTML=ts.map(t=>'<div class="card cat-'+t.cat+(t.done?' done':(t.cat==='sb'||t.cat==='video')&&seenN(t)?' part':'')+(edit?' edit':'')+'" data-id="'+t.id+'" style="--dc:'+dcolor(dkey(t))+'">'+
     (edit?'<button class="handle" aria-label="Sürükle">≡</button>':'')+
     '<button class="main" data-act="open"><span class="ck">'+CATS[t.cat]+(t.rid?' <span class="rk" aria-label="Rutin">↻</span>':'')+(t.ders?' · '+esc(t.exam?t.exam+' '+t.ders:t.ders):'')+'</span><span class="ct">'+esc(t.title)+'</span><span class="cs">'+esc(subline(t))+'</span>'+names(t)+'</button>'+
     '<div class="right"><span class="dur num">'+(t.done&&t.actual!=null?esc(fmt(t.actual))+'<span class="act">plan '+esc(fmt(+t.dk||0))+'</span>':esc(fmt(+t.dk||0)))+'</span><button class="tick" data-act="tick" aria-pressed="'+!!t.done+'" aria-label="Tamamlandı">'+CHECK+'</button></div>'+
@@ -1650,7 +1651,7 @@ function saveForm(){
   const its=F.refs.map(r=>ITEM[r]).filter(Boolean);
   const t={id:F.id||uid(),date:F.date||cur,cat:F.cat,done:F.edit?!!T[F.id]?.done:false,note:F.note||'',dk:+F.dk||0,
     order:F.edit&&T[F.id]?.date===F.date?T[F.id].order:nextOrder(F.date)};
-  if(F.edit&&T[F.id]){const o=T[F.id];if(o.actual!=null)t.actual=o.actual;if(o.karne)t.karne=o.karne;if(o.res){const r2=Object.fromEntries(Object.entries(o.res).filter(([r])=>F.refs.includes(r)));if(Object.keys(r2).length){t.res=r2;t.dy=Object.values(r2).reduce((a,v)=>({d:a.d+v.d,y:a.y+v.y,b:a.b+v.b}),{d:0,y:0,b:0})}}else if(o.dy)t.dy=o.dy;if(o.rev)t.rev=o.rev;if(o.seen&&F.cat==='video'){const sn=o.seen.filter(r=>F.refs.includes(r));if(sn.length)t.seen=sn}}
+  if(F.edit&&T[F.id]){const o=T[F.id];if(o.actual!=null)t.actual=o.actual;if(o.karne)t.karne=o.karne;if(o.res){const r2=Object.fromEntries(Object.entries(o.res).filter(([r])=>F.refs.includes(r)));if(Object.keys(r2).length){t.res=r2;t.dy=Object.values(r2).reduce((a,v)=>({d:a.d+v.d,y:a.y+v.y,b:a.b+v.b}),{d:0,y:0,b:0})}}else if(o.dy)t.dy=o.dy;if(o.rev)t.rev=o.rev;if(o.seen&&(F.cat==='video'||F.cat==='sb')){const sn=o.seen.filter(r=>F.refs.includes(r));if(sn.length)t.seen=sn}if(o.pact&&F.cat==='sb'&&!o.done)t.pact=o.pact}
   if(F.rev){t.rev=F.rev;if(F.rev.s==='rq')setRQ(F.rev.g,F.rev.k,null)}
   if(isSrc){const ks=uniq(its.map(it=>it.konu)),kn=F.konu||ks[0]||'';
     Object.assign(t,{exam:F.exam,ders:F.ders,konu:kn,kaynak:F.kaynak,refs:F.refs.slice(),title:ks.length>2?ks[0]+' + '+(ks.length-1)+' konu':ks.length===2&&F.all?ks.join(' + '):kn,soru:its.reduce((a,it)=>a+(it.soru||0),0)});
@@ -1682,12 +1683,12 @@ function openDone(t){
     vTo=(()=>{const n=addD(t.date,1);return n<today?today:n})(),vLbl=vTo===today?'Bugüne':vTo===addD(today,1)?'Yarına':nice(vTo)+' gününe';let vMode='mv';
   const vPart=()=>{if(!vSplit)return +t.dk||0;const sp=t.speed||S.speed,sn=new Set(t.seen),raw=f=>t.refs.filter(f).map(r=>ITEM[r]).filter(Boolean).reduce((a,it)=>a+it.sn/60/sp,0),r1=raw(r=>sn.has(r)),r2=raw(r=>!sn.has(r));
     return Math.max(1,Math.round((+t.dk||0)*r1/((r1+r2)||1)))};let actEd=false;
-  const K={d:'',y:'',b:'',konu:{},...(t.karne?JSON.parse(JSON.stringify(t.karne)):{})};K.konu=K.konu||{};const isSB=t.cat==='sb',sbR=isSB?(t.refs||[]).filter(r=>ITEM[r]):[],sel=new Set(sbR),RES={},pick=isSB&&sbR.length>1&&!t.done;
+  const K={d:'',y:'',b:'',konu:{},...(t.karne?JSON.parse(JSON.stringify(t.karne)):{})};K.konu=K.konu||{};const isSB=t.cat==='sb',sbPre=isSB&&!t.done?(t.seen||[]).filter(r=>(t.refs||[]).includes(r)&&ITEM[r]):[],sbAll=isSB?(t.refs||[]).filter(r=>ITEM[r]):[],sbR=sbAll.filter(r=>!sbPre.includes(r)),sel=new Set(sbR),RES={},pick=isSB&&sbR.length>1&&!t.done;
   Object.entries(t.res||{}).forEach(([r,v])=>RES[r]={d:String(v.d),y:String(v.y)});
   let dyM='tek';try{dyM=localStorage.getItem('mk-dym')||'tek'}catch(e){}if(t.dy&&!t.res)dyM='top';
-  let TOP={d:t.dy&&!t.res?String(t.dy.d):'',y:t.dy&&!t.res?String(t.dy.y):''},stp=0,sMode='mv';
+  let TOP={d:t.dy&&!t.res?String(t.dy.d):'',y:t.dy&&!t.res?String(t.dy.y):''},stp=0,sMode='kal';
   const selL=()=>sbR.filter(r=>sel.has(r)),tq=r=>(ITEM[r]&&ITEM[r].soru)||0,sbRaw=rs=>rs.map(r=>ITEM[r]).filter(Boolean).reduce((a,it)=>a+itemMin(it,0,true),0),
-    sbPart=()=>{const all=sbRaw(sbR),s1=sbRaw(selL());return Math.max(1,Math.round((+t.dk||0)*(all?s1/all:1)))},fmtN=n=>String(Math.round(n*100)/100).replace('.',','),
+    sbPart=()=>{const all=sbRaw(sbAll),s1=sbRaw(selL());return Math.max(1,Math.round((+t.dk||0)*(all?s1/all:1)))},fmtN=n=>String(Math.round(n*100)/100).replace('.',','),
     resOf=r=>{const v=RES[r];if(!v||(v.d===''&&v.y===''))return null;const d=Math.max(0,parseInt(v.d,10)||0),y=Math.max(0,parseInt(v.y,10)||0);return {d,y,b:Math.max(0,tq(r)-d-y)}};
   let b='<div class="f"><label>'+esc(CATS[t.cat])+'</label><div class="ct">'+esc(t.title)+'</div><div class="cs">'+esc(subline(t))+'</div></div>'+
     '<div class="f"><label for="dact">Bitirme süren (dk)</label><input id="dact" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="'+(t.actual!=null?t.actual:isSB?sbPart():vPart())+'">'+
@@ -1700,6 +1701,7 @@ function openDone(t){
     '<p class="hint" id="gdh" style="margin:0"></p>'+
     '<div class="gdinfo"><span class="m">Karneyi okurken işe yarar, doğru mu?</span><div class="seg" id="gdex2">'+['TYT','AYT'].map(v=>'<button type="button" data-v="'+v+'" aria-pressed="'+(gdEx===v)+'">'+v+'</button>').join('')+'</div>'+
     '<input id="gdad" type="text" value="'+esc(gdAd)+'" placeholder="Deneme adı (ör. 345 TYT-3)" aria-label="Deneme adı"></div></div>';
+  if(isSB&&sbPre.length)b+='<p class="hint" style="margin:0">Bu görevde daha önce '+sbPre.length+' test bitirdin'+(t.pact?' ('+fmt(+t.pact)+')':'')+'; aşağıda kalan '+sbR.length+' test var.</p>';
   if(pick)b+='<div class="f"><label>Çözdüğün testler <span class="m">(çözmediğinin işaretini kaldır)</span></label><div class="ilist tlist" id="tlist"></div><div id="trest"></div></div>';
   if(isSB)b+='<div class="f sbdy"><label>Doğru / yanlış <span class="m">(isteğe bağlı)</span></label><div class="seg" id="dym">'+[['tek','Test test'],['top','Toplu'],['yok','Girme']].map(([v,l])=>'<button data-m="'+v+'" aria-pressed="'+(dyM===v)+'">'+l+'</button>').join('')+'</div><div id="dybox"></div></div>';
   const QN=QQ?QQ.length:0,QS=QQ?[...String(K.qs||'')].slice(0,QN).map(c=>c==='y'||c==='b'?c:'d'):[];while(QS.length<QN)QS.push('d');
@@ -1780,8 +1782,8 @@ function openDone(t){
     box.querySelectorAll('[data-st]').forEach(c=>c.onclick=()=>{readStep();stp=+c.dataset.st;drawDY();focusD()})};
   const drawT=()=>{if(!$('tlist'))return;$('tlist').innerHTML=sbR.map(r=>{const it=ITEM[r],on=sel.has(r);return '<div class="vrow'+(on?' on':'')+'" data-tr="'+esc(r)+'"><button class="vck" aria-pressed="'+on+'" aria-label="'+(on?'Çözmedim':'Çözdüm')+'">'+CHECK+'</button><span class="vt"><span class="n">'+esc(it.ad)+'</span><span class="m">'+tq(r)+' soru</span></span><span></span></div>'}).join('');
     const rest=sbR.length-sel.size;
-    $('trest').innerHTML=rest?'<p class="hint" style="margin:8px 0 4px">Çözmediğin '+rest+' test:</p><div class="seg" id="tsm"><button data-m="mv" aria-pressed="'+(sMode==='mv')+'">'+esc(vLbl)+' taşı</button><button data-m="rm" aria-pressed="'+(sMode==='rm')+'">Görevden çıkar</button></div>'+
-      '<p class="hint" style="margin:4px 0 0">'+(sMode==='mv'?(vTo===today?'Bugün':vTo===addD(today,1)?'Yarın':nice(vTo))+' için yeni görev olur.':'Planlanmamış olarak kalırlar; istediğin zaman yeniden eklersin.')+'</p>':'';
+    $('trest').innerHTML=rest?'<p class="hint" style="margin:8px 0 4px">Çözmediğin '+rest+' test:</p><div class="seg" id="tsm"><button data-m="kal" aria-pressed="'+(sMode==='kal')+'">Görevde kalsın</button><button data-m="mv" aria-pressed="'+(sMode==='mv')+'">'+esc(vLbl)+' taşı</button><button data-m="rm" aria-pressed="'+(sMode==='rm')+'">Görevden çıkar</button></div>'+
+      '<p class="hint" style="margin:4px 0 0">'+(sMode==='kal'?'Görev yarım olarak mavi kalır; bitirdiğin testler işaretlenir, kalanları çözünce yine tamamlarsın.':sMode==='mv'?(vTo===today?'Bugün':vTo===addD(today,1)?'Yarın':nice(vTo))+' için yeni görev olur.':'Planlanmamış olarak kalırlar; istediğin zaman yeniden eklersin.')+'</p>':'';
     if($('tsm'))$('tsm').onclick=e=>{const b2=e.target.closest('button');if(!b2)return;sMode=b2.dataset.m;drawT()}};
   if(isSB){drawT();drawDY();
     if($('tlist'))$('tlist').addEventListener('click',e=>{const row=e.target.closest('[data-tr]');if(!row)return;readStep();const r=row.dataset.tr;if(sel.has(r)){if(sel.size===1){toast('En az bir test çözmüş olmalısın');return}sel.delete(r)}else sel.add(r);
@@ -1799,20 +1801,25 @@ function openDone(t){
         nt={...x,id:uid(),date:vTo,done:false,refs:a2,dk:Math.max(1,(+x.dk||0)-dk1),est:Math.round(r2),order:nextOrder(vTo)};['seen','actual','karne','rid','rdate'].forEach(k=>delete nt[k]);
         x.refs=a1;x.dk=dk1;x.est=Math.round(r1)}
       if(vSplit)delete x.seen;
-      if(isSB){readStep();const L=pick?selL():sbR;prevSB={refs:(x.refs||[]).slice(),soru:x.soru,est:x.est,dk:x.dk,dy:x.dy?{...x.dy}:null,res:x.res?JSON.parse(JSON.stringify(x.res)):null};
-        if(dyM==='tek'){const res={};L.forEach(r=>{const v=resOf(r);if(v)res[r]=v});if(Object.keys(res).length){x.res=res;x.dy=Object.values(res).reduce((a,v)=>({d:a.d+v.d,y:a.y+v.y,b:a.b+v.b}),{d:0,y:0,b:0})}else{delete x.res;delete x.dy}}
+      let sbKal=false;
+      if(isSB){readStep();const L=pick?selL():sbR;prevSB={refs:(x.refs||[]).slice(),soru:x.soru,est:x.est,dk:x.dk,dy:x.dy?{...x.dy}:null,res:x.res?JSON.parse(JSON.stringify(x.res)):null,seen:x.seen?x.seen.slice():null,pact:x.pact};
+        const pact=+x.pact||0;x.actual=pact+(+x.actual||0);
+        if(dyM==='tek'){const res={};sbPre.forEach(r=>{if(x.res&&x.res[r])res[r]=x.res[r]});L.forEach(r=>{const v=resOf(r);if(v)res[r]=v});if(Object.keys(res).length){x.res=res;x.dy=Object.values(res).reduce((a,v)=>({d:a.d+v.d,y:a.y+v.y,b:a.b+v.b}),{d:0,y:0,b:0})}else{delete x.res;delete x.dy}}
         else if(dyM==='top'&&(TOP.d!==''||TOP.y!=='')){const q=L.reduce((a,r)=>a+tq(r),0),d=Math.max(0,parseInt(TOP.d,10)||0),y=Math.max(0,parseInt(TOP.y,10)||0);x.dy={d,y,b:Math.max(0,q-d-y)};delete x.res}
         else{delete x.dy;delete x.res}
-        if(L.length<sbR.length){const rest=sbR.filter(r=>!sel.has(r)),r1=sbRaw(L),r2=sbRaw(rest),dk1=Math.max(1,Math.round((+x.dk||0)*r1/((r1+r2)||1)));
+        if(L.length<sbR.length&&sMode==='kal'){x.done=false;x.pact=x.actual;delete x.actual;x.seen=sbAll.filter(r=>sbPre.includes(r)||L.includes(r));sbKal=true}
+        else{delete x.seen;delete x.pact}
+        if(L.length<sbR.length&&!sbKal){const keep=[...sbPre,...L],rest=sbR.filter(r=>!sel.has(r)),r1=sbRaw(keep),r2=sbRaw(rest),dk1=Math.max(1,Math.round((+x.dk||0)*r1/((r1+r2)||1)));
           if(sMode==='mv'){nt={...x,id:uid(),date:vTo,done:false,refs:rest,soru:rest.reduce((a,r)=>a+tq(r),0),dk:Math.max(1,(+x.dk||0)-dk1),est:Math.round(r2),order:nextOrder(vTo)};['seen','actual','karne','rid','rdate','dy','res'].forEach(k=>delete nt[k])}
-          x.refs=L;x.soru=L.reduce((a,r)=>a+tq(r),0);x.dk=dk1;x.est=Math.round(r1)}}
+          x.refs=keep;x.soru=keep.reduce((a,r)=>a+tq(r),0);x.dk=dk1;x.est=Math.round(r1)}}
       const sbOut=isSB&&prevSB&&x.refs.length<prevSB.refs.length?prevSB.refs.length-x.refs.length:0;
-      T[x.id]=x;justDone=x.id;closeSheet();if(nt)put(nt);render();put(x);buzz(18);
+      T[x.id]=x;justDone=x.done?x.id:null;closeSheet();if(nt)put(nt);render();put(x);buzz(18);
       if(isGD&&!gdX&&gdMode){const H={exam:x.exam,ad:x.title,date:x.date,tid:x.id};if(gdMode==='file'){setTimeout(()=>readKarne(gdFiles,{hint:H}),250);return}
         setTimeout(()=>openDenEdit({id:uid(),date:x.date,ad:x.title,exam:x.exam,src:'el',g:{},tid:x.id},true),250);return}
       const gun=vTo===today?'bugüne':vTo===addD(today,1)?'yarına':nice(vTo)+' gününe';
+      if(sbKal){toast('Kaydedildi · '+x.seen.length+'/'+x.refs.length+' test bitti, görev yarım',()=>{x.done=false;delete x.actual;x.refs=prevSB.refs;if(prevSB.seen)x.seen=prevSB.seen;else delete x.seen;if(prevSB.pact!=null)x.pact=prevSB.pact;else delete x.pact;if(prevSB.dy)x.dy=prevSB.dy;else delete x.dy;if(prevSB.res)x.res=prevSB.res;else delete x.res;put(x);render()});return}
       toast(isSB&&sbOut?(nt?'Tamamlandı · kalan '+sbOut+' test '+gun+' taşındı':'Tamamlandı · '+sbOut+' test görevden çıkarıldı'):nt?'Tamamlandı · kalan '+nt.refs.length+' video '+gun+' taşındı':'Tamamlandı · '+fmt(x.actual),()=>{x.done=false;delete x.actual;if(prevK)x.karne=prevK;else delete x.karne;
-        if(prevSB){x.refs=prevSB.refs;x.soru=prevSB.soru;x.dk=prevSB.dk;if(prevSB.est!=null)x.est=prevSB.est;else delete x.est;if(prevSB.dy)x.dy=prevSB.dy;else delete x.dy;if(prevSB.res)x.res=prevSB.res;else delete x.res}
+        if(prevSB){x.refs=prevSB.refs;x.soru=prevSB.soru;x.dk=prevSB.dk;if(prevSB.seen)x.seen=prevSB.seen;if(prevSB.pact!=null)x.pact=prevSB.pact;if(prevSB.est!=null)x.est=prevSB.est;else delete x.est;if(prevSB.dy)x.dy=prevSB.dy;else delete x.dy;if(prevSB.res)x.res=prevSB.res;else delete x.res}
         if(prevV){x.refs=prevV.refs;x.dk=prevV.dk;if(prevV.est!=null)x.est=prevV.est;else delete x.est;if(prevV.seen.length)x.seen=prevV.seen}if(nt)del(nt.id);put(x);render()})}
     catch(err){saved=false;toast('Kaydedilemedi: '+err.message)}};
   $('dsave').addEventListener('click',e=>{e.preventDefault();finish()});
