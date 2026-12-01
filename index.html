@@ -928,7 +928,8 @@ function renderMonth(){const first=monthCur+'-01',last=mEnd(monthCur),start=mond
   h+='</div><div class="mleg"><span>Az</span><i class="mc l1"></i><i class="mc l2"></i><i class="mc l3"></i><i class="mc l4"></i><span>Çok</span><span class="m">En koyu: günlük hedefin ('+esc(fmt(goal))+') dolu · ✓: o günün görevleri bitti</span></div>';
   $('mview').innerHTML=h;$('mview').querySelector('.mtot').textContent='Plan '+fmt(P)+' · Çalışılan '+fmt(Sp)}
 function setMonth(on){monthOpen=on;if(on)monthCur=cur.slice(0,7);try{localStorage.setItem('mk-mo',on?'1':'0')}catch(e){}_rutEnd='';render()}
-function subline(t){
+function subline(t){const s0=subline0(t);return !t.done&&+t.pact>0?[s0,fmt(+t.pact)+' çalışıldı'].filter(Boolean).join(' · '):s0}
+function subline0(t){
   if(t.cat==='sb'){const n=seenN(t);return [t.kaynak,!t.done&&n?n+'/'+t.refs.length+' test bitti':t.refs.length+' test',t.soru!=null?t.soru+' soru':'',t.dy?t.dy.d+' D · '+t.dy.y+' Y':''].filter(Boolean).join(' · ')}
   if(t.cat==='ser')return t.note||'';
   if(t.cat==='gd'){const x=t.den&&D[t.den],n=x?Object.values(x.g||{}).reduce((a,o)=>{const v=netOf(o);return v==null?a:a+v},0):null;return [t.exam,t.soru?t.soru+' soru':'',n!=null?'Net '+nfmt(n):t.done?'karne eklenmedi':''].filter(Boolean).join(' · ')}
@@ -957,7 +958,7 @@ function renderDay(){
     '<span class="'+(left<0?'over':'')+'">'+(left>=0?'Hedefe kalan: <b>'+esc(fmt(left))+'</b>':'Hedef aşıldı: <b class="over">'+esc(fmt(-left))+'</b>')+'</span></div>';
   $('lh').textContent=ts.length?ts.length+' görev':'Görevler';
   if(!ts.length){$('tasks').innerHTML='<div class="empty">Bu güne görev yok.<br>Sağ alttaki <b>+</b> ile ekle'+(edit?' ya da başka günden buraya sürükle':'')+'.</div>';return}
-  $('tasks').innerHTML=ts.map(t=>'<div class="card cat-'+t.cat+(t.done?' done':(t.cat==='sb'||t.cat==='video')&&seenN(t)?' part':'')+(edit?' edit':'')+'" data-id="'+t.id+'" style="--dc:'+dcolor(dkey(t))+'">'+
+  $('tasks').innerHTML=ts.map(t=>'<div class="card cat-'+t.cat+(t.done?' done':((t.cat==='sb'||t.cat==='video')&&seenN(t))||+t.pact>0?' part':'')+(edit?' edit':'')+'" data-id="'+t.id+'" style="--dc:'+dcolor(dkey(t))+'">'+
     (edit?'<button class="handle" aria-label="Sürükle">≡</button>':'')+
     '<button class="main" data-act="open"><span class="ck">'+CATS[t.cat]+(t.rid?' <span class="rk" aria-label="Rutin">↻</span>':'')+(t.ders?' · '+esc(t.exam?t.exam+' '+t.ders:t.ders):'')+'</span><span class="ct">'+esc(t.title)+'</span><span class="cs">'+esc(subline(t))+'</span>'+names(t)+'</button>'+
     '<div class="right"><span class="dur num">'+(t.done&&t.actual!=null?esc(fmt(t.actual))+'<span class="act">plan '+esc(fmt(+t.dk||0))+'</span>':esc(fmt(+t.dk||0)))+'</span><button class="tick" data-act="tick" aria-pressed="'+!!t.done+'" aria-label="Tamamlandı">'+CHECK+'</button></div>'+
@@ -1767,7 +1768,7 @@ function saveForm(){
   const its=F.refs.map(r=>ITEM[r]).filter(Boolean);
   const t={id:F.id||uid(),date:F.date||cur,cat:F.cat,done:F.edit?!!T[F.id]?.done:false,note:F.note||'',dk:+F.dk||0,
     order:F.edit&&T[F.id]?.date===F.date?T[F.id].order:nextOrder(F.date)};
-  if(F.edit&&T[F.id]){const o=T[F.id];if(o.actual!=null)t.actual=o.actual;if(o.karne)t.karne=o.karne;if(o.res){const r2=Object.fromEntries(Object.entries(o.res).filter(([r])=>F.refs.includes(r)));if(Object.keys(r2).length){t.res=r2;t.dy=Object.values(r2).reduce((a,v)=>({d:a.d+v.d,y:a.y+v.y,b:a.b+v.b}),{d:0,y:0,b:0})}}else if(o.dy)t.dy=o.dy;if(o.rev)t.rev=o.rev;if(o.seen&&(F.cat==='video'||F.cat==='sb')){const sn=o.seen.filter(r=>F.refs.includes(r));if(sn.length)t.seen=sn}if(o.pact&&F.cat==='sb'&&!o.done)t.pact=o.pact}
+  if(F.edit&&T[F.id]){const o=T[F.id];if(o.actual!=null)t.actual=o.actual;if(o.karne)t.karne=o.karne;if(o.res){const r2=Object.fromEntries(Object.entries(o.res).filter(([r])=>F.refs.includes(r)));if(Object.keys(r2).length){t.res=r2;t.dy=Object.values(r2).reduce((a,v)=>({d:a.d+v.d,y:a.y+v.y,b:a.b+v.b}),{d:0,y:0,b:0})}}else if(o.dy)t.dy=o.dy;if(o.rev)t.rev=o.rev;if(o.seen&&(F.cat==='video'||F.cat==='sb')){const sn=o.seen.filter(r=>F.refs.includes(r));if(sn.length)t.seen=sn}if(o.pact&&!o.done)t.pact=o.pact}
   if(F.rev){t.rev=F.rev;if(F.rev.s==='rq')setRQ(F.rev.g,F.rev.k,null)}
   if(isSrc){const ks=uniq(its.map(it=>it.konu)),kn=F.konu||ks[0]||'';
     Object.assign(t,{exam:F.exam,ders:F.ders,konu:kn,kaynak:F.kaynak,refs:F.refs.slice(),title:ks.length>2?ks[0]+' + '+(ks.length-1)+' konu':ks.length===2&&F.all?ks.join(' + '):kn,soru:its.reduce((a,it)=>a+(it.soru||0),0)});
@@ -1796,7 +1797,7 @@ function openDone(t){
     QQ=Array.isArray(DM.q)&&DM.q.length&&DM.q.length===(dIt.soru||0)?DM.q:null,autoK=!!(QQ&&QQ.some(q=>q[1])),
     ks=!isDen||autoK?[]:dIt&&Array.isArray(dIt.src.ks)?dIt.src.ks.filter(k=>konular(t.exam,t.ders).includes(k)):konular(t.exam,t.ders);
   const vs=t.cat==='video'&&!t.done?seenN(t):0,vr=(t.refs||[]).length,vSplit=vs>0&&vs<vr,
-    vTo=(()=>{const n=addD(t.date,1);return n<today?today:n})(),vLbl=vTo===today?'Bugüne':vTo===addD(today,1)?'Yarına':nice(vTo)+' gününe';let vMode='mv';
+    vTo=(()=>{const n=addD(t.date,1);return n<today?today:n})(),vLbl=vTo===today?'Bugüne':vTo===addD(today,1)?'Yarına':nice(vTo)+' gününe';let vMode='kal';
   const vPart=()=>{if(!vSplit)return +t.dk||0;const sp=t.speed||S.speed,sn=new Set(t.seen),raw=f=>t.refs.filter(f).map(r=>ITEM[r]).filter(Boolean).reduce((a,it)=>a+it.sn/60/sp,0),r1=raw(r=>sn.has(r)),r2=raw(r=>!sn.has(r));
     return Math.max(1,Math.round((+t.dk||0)*r1/((r1+r2)||1)))};let actEd=false;
   const K={d:'',y:'',b:'',konu:{},...(t.karne?JSON.parse(JSON.stringify(t.karne)):{})};K.konu=K.konu||{};const isSB=t.cat==='sb',sbPre=isSB&&!t.done?(t.seen||[]).filter(r=>(t.refs||[]).includes(r)&&ITEM[r]):[],sbAll=isSB?(t.refs||[]).filter(r=>ITEM[r]):[],sbR=sbAll.filter(r=>!sbPre.includes(r)),sel=new Set(sbR),RES={},pick=isSB&&sbR.length>1&&!t.done;
@@ -1807,8 +1808,11 @@ function openDone(t){
     sbPart=()=>{const all=sbRaw(sbAll),s1=sbRaw(selL());return Math.max(1,Math.round((+t.dk||0)*(all?s1/all:1)))},fmtN=n=>String(Math.round(n*100)/100).replace('.',','),
     resOf=r=>{const v=RES[r];if(!v||(v.d===''&&v.y===''))return null;const d=Math.max(0,parseInt(v.d,10)||0),y=Math.max(0,parseInt(v.y,10)||0);return {d,y,b:Math.max(0,tq(r)-d-y)}};
   let b='<div class="f"><label>'+esc(CATS[t.cat])+'</label><div class="ct">'+esc(t.title)+'</div><div class="cs">'+esc(subline(t))+'</div></div>'+
-    '<div class="f"><label for="dact">Bitirme süren (dk)</label><input id="dact" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="'+(t.actual!=null?t.actual:isSB?sbPart():vPart())+'">'+
+    '<div class="f"><label for="dact">Bitirme süren (dk)</label><input id="dact" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="'+(t.actual!=null?t.actual:isSB?sbPart():Math.max(1,vPart()-(+t.pact||0)))+'">'+
     (DM.hd?'<p class="hint" style="margin:0">Kitabın önerdiği süre '+DM.dk+' dk, hedef süre '+DM.hd+' dk.</p>':'')+'</div>';
+  const genP=!t.done&&(t.cat==='ser'||t.cat==='den'||t.cat==='gd'||(t.cat==='video'&&!vSplit));let half=false;
+  if(!t.done&&+t.pact>0&&!isSB)b+='<p class="hint" style="margin:0">Bu görevde daha önce '+fmt(+t.pact)+' çalıştın; yukarıya bu sefer ne kadar çalıştığını yaz.</p>';
+  if(genP)b+='<div class="f"><label>Durum</label><div class="seg" id="dstate"><button type="button" data-s="bitti" aria-pressed="true">Bitti</button><button type="button" data-s="yarim" aria-pressed="false">Yarım kaldı</button></div><p class="hint" id="dsth" style="margin:0" hidden>Çalıştığın süre kaydedilir, görev mavi (yarım) kalır; kaldığın yerden devam edip sonra tamamlarsın.</p></div>';
   const isGD=t.cat==='gd',gdX=isGD&&t.den&&D[t.den];let gdMode=null,gdFiles=[],gdEx=t.exam==='AYT'?'AYT':'TYT',gdAd=t.title||'';
   if(isGD)b+=gdX?'<div class="f"><label>Karne</label><p class="hint" style="margin:0">Bu denemenin karnesi Deneme sekmesinde: <b>'+esc(gdX.ad)+'</b>.</p><button class="btn" id="gdopen">Karneyi aç</button></div>':
     '<div class="f gdk"><label>Karne <span class="m">(isteğe bağlı)</span></label>'+
@@ -1835,7 +1839,7 @@ function openDone(t){
     if(ks.length)b+='<div class="f"><label>Yanlış ve boşların konuları (dokunarak artır)</label><div class="steps" id="steps">'+
       ks.map((k,i)=>'<div class="stp" data-i="'+i+'"><span>'+esc(k)+'</span><button data-d="-1" aria-label="Azalt">−</button><b class="num">0</b><button data-d="1" aria-label="Artır">+</button></div>').join('')+'</div></div>';
   }
-  if(vSplit)b+='<div class="f"><label>İzlenmeyen '+(vr-vs)+' video var</label><div class="seg" id="vsplit"><button data-v="mv" aria-pressed="true">'+esc(vLbl)+' taşı</button><button data-v="all" aria-pressed="false">Hepsini izledim say</button></div>'+
+  if(vSplit)b+='<div class="f"><label>İzlenmeyen '+(vr-vs)+' video var</label><div class="seg" id="vsplit"><button data-v="kal" aria-pressed="true">Görevde kalsın</button><button data-v="mv" aria-pressed="false">'+esc(vLbl)+' taşı</button><button data-v="all" aria-pressed="false">Hepsini izledim say</button></div>'+
     '<p class="hint" id="vsh" style="margin:0"></p></div>';
   openSheet('<div class="ph"><h2>Görevi tamamla</h2><button class="x" id="close" aria-label="Kapat">×</button></div><div class="pb">'+b+'</div>'+
     '<div class="pf"><button class="btn primary" id="dsave">Tamamlandı olarak kaydet</button></div>');
@@ -1870,8 +1874,8 @@ function openDone(t){
   if(isDen){if(!QQ)['kd','ky','kb'].forEach(id=>$(id).oninput=upd);
     if($('steps'))$('steps').onclick=e=>{const bt=e.target.closest('button'),el=e.target.closest('.stp');if(!el)return;const k=ks[el.dataset.i];
       const d=bt?+bt.dataset.d:1;K.konu[k]=Math.max(0,(K.konu[k]||0)+d);if(!K.konu[k])delete K.konu[k];upd()};upd()}
-  const vHint=()=>{if($('vsh'))$('vsh').textContent=vMode==='mv'?'Bu görev izlediğin '+vs+' videoyla tamamlanır; kalan '+(vr-vs)+' video '+(vTo===today?'bugün':vTo===addD(today,1)?'yarın':nice(vTo))+' için yeni görev olur.':'Görevdeki '+vr+' videonun hepsi izlendi sayılır.'};
-  if(vSplit){vHint();$('vsplit').onclick=e=>{const bt=e.target.closest('button');if(!bt)return;vMode=bt.dataset.v;$('vsplit').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===bt));vHint();if(!actEd)$('dact').value=vMode==='mv'?vPart():(+t.dk||0)};$('dact').addEventListener('input',()=>{actEd=true})}
+  const vHint=()=>{if($('vsh'))$('vsh').textContent=vMode==='kal'?'Görev yarım olarak mavi kalır; izlediğin '+vs+' video işaretli kalır, kalanları izleyince tamamlarsın.':vMode==='mv'?'Bu görev izlediğin '+vs+' videoyla tamamlanır; kalan '+(vr-vs)+' video '+(vTo===today?'bugün':vTo===addD(today,1)?'yarın':nice(vTo))+' için yeni görev olur.':'Görevdeki '+vr+' videonun hepsi izlendi sayılır.'};
+  if(vSplit){vHint();$('vsplit').onclick=e=>{const bt=e.target.closest('button');if(!bt)return;vMode=bt.dataset.v;$('vsplit').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===bt));vHint();if(!actEd)$('dact').value=vMode==='all'?(+t.dk||0):vPart()};$('dact').addEventListener('input',()=>{actEd=true})}
   /* soru bankası: hangi testler çözüldü + test test doğru/yanlış */
   const readStep=()=>{const L=selL();if(!isSB||dyM!=='tek'||stp>=L.length||!$('sd'))return;RES[L[stp]]={d:$('sd').value.trim(),y:$('sy').value.trim()}};
   const focusD=()=>{const e=$('sd');if(e&&dyM==='tek')setTimeout(()=>{try{e.focus()}catch(x){}},30)};
@@ -1906,9 +1910,14 @@ function openDone(t){
       buzz(6);stp=Math.min(stp,selL().length);drawT();drawDY();if(!actEd)$('dact').value=sbPart()});
     $('dym').onclick=e=>{const b2=e.target.closest('button');if(!b2)return;readStep();dyM=b2.dataset.m;try{localStorage.setItem('mk-dym',dyM)}catch(x){}drawDY()};
     $('dact').addEventListener('input',()=>{actEd=true})}
+  if($('dstate'))$('dstate').onclick=e=>{const bt=e.target.closest('button');if(!bt)return;half=bt.dataset.s==='yarim';$('dstate').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===bt));$('dsth').hidden=!half;
+    document.querySelectorAll('#panel .gdk,#panel .dyb,#panel .calc,#panel #steps,#panel #qgrid,#panel #qinfo').forEach(el=>{const f=el.closest('.f')||el;f.style.display=half?'none':''})};
   let saved=false;
   const finish=()=>{if(saved)return;saved=true;
-    try{const a=String($('dact').value||'').replace(/[^0-9]/g,'');const x=T[t.id]||t,prevK=x.karne?JSON.parse(JSON.stringify(x.karne)):null;x.done=true;x.actual=a===''?(+x.dk||0):parseInt(a,10);
+    try{const a=String($('dact').value||'').replace(/[^0-9]/g,'');const x=T[t.id]||t,prevK=x.karne?JSON.parse(JSON.stringify(x.karne)):null;x.done=true;x.actual=a===''?(+x.dk||0):parseInt(a,10);const prevPact=x.pact;
+      if((half&&genP)||(vSplit&&vMode==='kal')){x.done=false;x.pact=(+x.pact||0)+x.actual;delete x.actual;T[x.id]=x;justDone=null;closeSheet();put(x);render();buzz(12);
+        toast('Kaydedildi · '+fmt(x.pact)+' çalışıldı, görev yarım',()=>{if(prevPact!=null)x.pact=prevPact;else delete x.pact;put(x);render()});return}
+      if(!isSB&&x.pact){x.actual+=+x.pact;delete x.pact}
       if(isDen){x.karne={d:+K.d||0,y:+K.y||0,b:+K.b||0,konu:K.konu};if(QQ)x.karne.qs=QS.join('')}
       if(isGD&&!gdX){x.exam=gdEx;if(gdAd.trim())x.title=gdAd.trim()}
       let nt=null,prevSB=null;const prevV=vSplit?{refs:x.refs.slice(),seen:(x.seen||[]).slice(),dk:x.dk,est:x.est}:null;
@@ -1936,7 +1945,7 @@ function openDone(t){
       if(sbKal){toast('Kaydedildi · '+x.seen.length+'/'+x.refs.length+' test bitti, görev yarım',()=>{x.done=false;delete x.actual;x.refs=prevSB.refs;if(prevSB.seen)x.seen=prevSB.seen;else delete x.seen;if(prevSB.pact!=null)x.pact=prevSB.pact;else delete x.pact;if(prevSB.dy)x.dy=prevSB.dy;else delete x.dy;if(prevSB.res)x.res=prevSB.res;else delete x.res;put(x);render()});return}
       toast(isSB&&sbOut?(nt?'Tamamlandı · kalan '+sbOut+' test '+gun+' taşındı':'Tamamlandı · '+sbOut+' test görevden çıkarıldı'):nt?'Tamamlandı · kalan '+nt.refs.length+' video '+gun+' taşındı':'Tamamlandı · '+fmt(x.actual),()=>{x.done=false;delete x.actual;if(prevK)x.karne=prevK;else delete x.karne;
         if(prevSB){x.refs=prevSB.refs;x.soru=prevSB.soru;x.dk=prevSB.dk;if(prevSB.seen)x.seen=prevSB.seen;if(prevSB.pact!=null)x.pact=prevSB.pact;if(prevSB.est!=null)x.est=prevSB.est;else delete x.est;if(prevSB.dy)x.dy=prevSB.dy;else delete x.dy;if(prevSB.res)x.res=prevSB.res;else delete x.res}
-        if(prevV){x.refs=prevV.refs;x.dk=prevV.dk;if(prevV.est!=null)x.est=prevV.est;else delete x.est;if(prevV.seen.length)x.seen=prevV.seen}if(nt)del(nt.id);put(x);render()})}
+        if(!isSB&&prevPact!=null)x.pact=prevPact;if(prevV){x.refs=prevV.refs;x.dk=prevV.dk;if(prevV.est!=null)x.est=prevV.est;else delete x.est;if(prevV.seen.length)x.seen=prevV.seen}if(nt)del(nt.id);put(x);render()})}
     catch(err){saved=false;toast('Kaydedilemedi: '+err.message)}};
   $('dsave').addEventListener('click',e=>{e.preventDefault();finish()});
   $('dact').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();finish()}});
