@@ -2455,7 +2455,7 @@ async function pullS(){if(!col)return;const rem=await remoteS();if(!rem)return;a
 let _hidAt=0,_maxU=0,_rfBusy=false;
 async function refreshSync(){if(!col||_rfBusy)return;_rfBusy=true;try{await pullS();
   if(typeof col.since==='function'){const sn=await col.since(Math.max(0,_maxU-600000));let ch=0;
-    sn.docs.forEach(d=>{const v=d.data();if(!v||!v.date||d.id==='_ayarlar')return;_maxU=Math.max(_maxU,+v.u||0);const l=T[d.id];if(l&&(+l.u||0)>=(+v.u||0))return;T[d.id]=v;ch++});
+    sn.docs.forEach(d=>{const v=d.data();if(!v||!v.date||d.id==='_ayarlar')return;_maxU=Math.max(_maxU,+v.u||0);const l=T[d.id];if(l&&(+l.u||0)>=(+v.u||0))return;T[d.id]=fixRefs(v);ch++});
     if(ch){_spd=null;local();render()}}}catch(e){}finally{_rfBusy=false}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){_hidAt=Date.now();return}if(col&&_hidAt&&Date.now()-_hidAt>90000)refreshSync()});
 function loadS(d){if(!d)return;S={...DEF,...d,lv:{...DEF.lv,...(d.lv||{})},ty:{...DEF.ty,...(d.ty||{})},last:d.last||{}};
@@ -2463,7 +2463,11 @@ function loadS(d){if(!d)return;S={...DEF,...d,lv:{...DEF.lv,...(d.lv||{})},ty:{.
   if(Array.isArray(S.rut))S.rut=Object.fromEntries(S.rut.filter(r=>r&&r.id).map(r=>[r.id,r]));
   if(S.rskip)S.rskip=Object.fromEntries(Object.entries(S.rskip).map(([k,v])=>[k,Array.isArray(v)?Object.fromEntries(v.map(d=>[d,1])):v]));
   if(S.bil&&Object.keys(S.bil).length){const t=iso(new Date());S.km={...(S.km||{})};Object.entries(S.bil).forEach(([g,ks])=>{S.km[g]={...(S.km[g]||{})};(ks||[]).forEach(k=>S.km[g][k]={...(S.km[g][k]||{}),t:S.km[g][k]?.t||t})});S.bil={}}}
-try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){loadS(d.S);T=d.T||{}}}catch(e){}
+/* kaynak sırası değişen kitaplar: eski görevlerin test anahtarlarını yeni sıraya çevir (bir kez) */
+const REMAP={"tytmat-or-fon#0":"tytmat-or-fon#1","tytmat-or-fon#1":"tytmat-or-fon#3","tytmat-or-fon#2":"tytmat-or-fon#5","tytmat-or-fon#3":"tytmat-or-fon#8","tytmat-or-fon#4":"tytmat-or-fon#9","tytmat-or-fon#5":"tytmat-or-fon#11","tytmat-or-fon#6":"tytmat-or-fon#13","tytmat-or-fon#7":"tytmat-or-fon#15","tytmat-or-fon#8":"tytmat-or-fon#16","tytmat-or-fon#9":"tytmat-or-fon#17","tytmat-or-fon#10":"tytmat-or-fon#18","tytmat-or-fon#11":"tytmat-or-fon#19","tytmat-or-fon#12":"tytmat-or-fon#21","tytmat-or-fon#13":"tytmat-or-fon#23","tytmat-or-fon#14":"tytmat-or-fon#25","tytmat-or-fon#15":"tytmat-or-fon#26","tytmat-or-fon#16":"tytmat-or-fon#27","tytmat-or-fon#17":"tytmat-or-fon#28","tytmat-or-fon#18":"tytmat-or-fon#29","tytmat-or-fon#19":"tytmat-or-fon#30","tytmat-or-fon#20":"tytmat-or-fon#31","tytmat-or-fon#21":"tytmat-or-fon#32","tytmat-or-fon#22":"tytmat-or-fon#33","tytmat-or-fon#23":"tytmat-or-fon#34","tytmat-or-fon#24":"tytmat-or-fon#35","tytmat-or-fon#25":"tytmat-or-fon#36","tytmat-or-fon#26":"tytmat-or-fon#37","tytmat-or-fon#27":"tytmat-or-fon#38","tytmat-or-fon#28":"tytmat-or-fon#39","tytmat-or-fon#29":"tytmat-or-fon#40","aytmat-or-fon#0":"aytmat-or-fon#3","aytmat-or-fon#1":"aytmat-or-fon#4","aytmat-or-fon#2":"aytmat-or-fon#6","aytmat-or-fon#3":"aytmat-or-fon#8","aytmat-or-fon#4":"aytmat-or-fon#10","aytmat-or-fon#5":"aytmat-or-fon#12","aytmat-or-fon#6":"aytmat-or-fon#15","aytmat-or-fon#7":"aytmat-or-fon#18","aytmat-or-fon#8":"aytmat-or-fon#20","aytmat-or-fon#9":"aytmat-or-fon#22","aytmat-or-fon#10":"aytmat-or-fon#23","aytmat-or-fon#11":"aytmat-or-fon#24","aytmat-or-fon#12":"aytmat-or-fon#25","aytmat-or-fon#13":"aytmat-or-fon#26","aytmat-or-fon#14":"aytmat-or-fon#27","aytmat-or-fon#15":"aytmat-or-fon#28","aytmat-or-fon#16":"aytmat-or-fon#29","aytmat-or-fon#17":"aytmat-or-fon#30","aytmat-or-fon#18":"aytmat-or-fon#31","aytmat-or-fon#19":"aytmat-or-fon#32","aytmat-or-fon#20":"aytmat-or-fon#33","aytmat-or-fon#21":"aytmat-or-fon#34","aytmat-or-fon#22":"aytmat-or-fon#35","aytmat-or-fon#23":"aytmat-or-fon#36","aytmat-or-fon#24":"aytmat-or-fon#37","aytmat-or-fon#25":"aytmat-or-fon#38","aytmat-or-fon#26":"aytmat-or-fon#39","aytmat-or-fon#27":"aytmat-or-fon#40","aytmat-or-fon#28":"aytmat-or-fon#41","aytmat-or-fon#29":"aytmat-or-fon#42"},REMAP_CUT=1796205848105;
+function fixRefs(t){if(!t||typeof t!=='object'||t.fm||(+t.u||0)>=REMAP_CUT)return t;const f=k=>REMAP[k]||k;
+  ['refs','seen'].forEach(p=>{if(Array.isArray(t[p]))t[p]=t[p].map(f)});if(t.res&&typeof t.res==='object')t.res=Object.fromEntries(Object.entries(t.res).map(([k,v])=>[f(k),v]));t.fm=1;return t}
+try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){loadS(d.S);T=d.T||{};Object.values(T).forEach(fixRefs)}}catch(e){}
 const S_BOOT=clone(S);
 applyTheme();render();status('Bu cihazda saklanıyor');
 const SAMPLE_P=Promise.resolve(window.claude?.use?.('sample')).then(async x=>{SAMPLE=x||null;if(x)SLIM=await x.limits().catch(()=>null);if(view==='den')render()},()=>{});
@@ -2475,7 +2479,7 @@ setTimeout(karneBoot,0);
     const c=db.collection('data/users/'+id);
     const snap=await c.get();
     if(snap.docs.length){const nt={},keepS=early.set?S:null;let remS=null;
-      snap.docs.forEach(d=>{const v=d.data();if(d.id==='_ayarlar')remS=v;else if(v&&v.date){nt[d.id]=v;_maxU=Math.max(_maxU,+v.u||0)}});
+      snap.docs.forEach(d=>{const v=d.data();if(d.id==='_ayarlar')remS=v;else if(v&&v.date){nt[d.id]=fixRefs(v);_maxU=Math.max(_maxU,+v.u||0)}});
       if(remS){if(!keepS)loadS(remS);else{const last=S.last;loadS(merge3(S_BOOT||{},clone(S),remS));S.last=last}S0=clone(remS)}
       const push=[];
       /* yalnızca bu cihazda değişip henüz gönderilmemiş görevler gönderilir; başka cihazda silinenler geri gelmez */
