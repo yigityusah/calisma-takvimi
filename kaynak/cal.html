@@ -708,6 +708,16 @@ html.t-mono .ck2{color:var(--muted)}
 .br{display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;white-space:nowrap}.br b{font-size:.8rem;font-family:var(--display)}.br b small{display:block;font-family:var(--body);font-weight:500;color:var(--muted);font-size:.68rem}
 .br>small{font-size:.7rem;color:var(--muted)}.br .st{margin-left:0}
 @media (min-width:900px) and (min-height:560px) and (orientation:landscape){.bks2{display:grid;grid-template-columns:1fr 1fr}.bkp{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.blgr{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.bmkbar{position:sticky;top:8px;z-index:5;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--sheet);border-radius:var(--r,14px);padding:10px 12px;box-shadow:var(--shadow)}
+.bmkbar span{display:flex;flex-direction:column;gap:2px;font-size:.78rem;line-height:1.35;flex:1}.bmkbar b{font-size:.88rem}
+.bmkbar .btn{background:var(--sheet);color:var(--ink);border-color:var(--sheet);flex:none}
+.bkonu>summary{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"k m a" "b b b"}
+.kall{grid-area:a;border:1.5px solid var(--dc);background:none;color:var(--ink);border-radius:999px;padding:3px 11px;font:inherit;font-size:.74rem;font-weight:700}
+.kall[data-on="0"]{border-color:var(--line);color:var(--muted)}
+html.t-mono .kall{border-radius:6px}
+.bit.mk{cursor:pointer}.bit.mk .bi{border-width:2px;border-color:var(--muted)}.bit.mk.d .bi{border-color:var(--dc)}
+.bit.mk:active{background:color-mix(in srgb,var(--dc) 12%,transparent)}
 </style>
 
 <div id="splash" hidden aria-hidden="true"><svg viewBox="0 0 100 100"><defs><clipPath id="spc"><circle cx="50" cy="50" r="50"/></clipPath></defs><circle cx="50" cy="50" r="50" fill="currentColor"/><g clip-path="url(#spc)"><path class="spf" d="M25.20 66.36 C32.02 57.68 40.08 35.98 46.90 26.68 C49.38 24.20 52.48 24.82 54.34 27.92 C56.20 35.36 57.44 44.66 59.92 50.24 C62.40 55.20 64.88 58.30 67.98 60.16 C71.70 61.71 75.42 62.33 78.52 62.64 C73.56 64.19 65.50 65.43 57.44 65.74 C45.04 66.05 33.88 66.23 25.20 66.36 Z"/></g></svg></div>
@@ -847,7 +857,7 @@ const MK={};Object.entries(MUF).forEach(([g,l])=>{const m=MK[g]={};l.forEach(([n
 const km=(g,k)=>(S.km&&S.km[g]&&S.km[g][k])||{};
 function setKM(g,k,f,v){const o={...km(g,k)};if(v)o[f]=v;else delete o[f];S.km={...(S.km||{}),[g]:{...((S.km||{})[g]||{}),[k]:o}};saveSettings()}
 let _ks=null,_ksKey='';
-function doneDates(){const dd={};Object.values(T).forEach(t=>{const rs=t.done?(t.refs||[]):(t.seen||[]),dt=t.done||t.date<=today?t.date:today;rs.forEach(r=>{if(!dd[r]||dt>dd[r])dd[r]=dt})});return dd}
+function doneDates(){const dd={};Object.values(T).forEach(t=>{const rs=t.done?(t.refs||[]):(t.seen||[]),dt=t.done||t.date<=today?t.date:today;rs.forEach(r=>{if(!dd[r]||dt>dd[r])dd[r]=dt})});const P=S.pre||{};Object.keys(P).forEach(k=>{if(!dd[k])dd[k]=P[k]});return dd}
 function konuStat(g,dd){const map=MK[g];if(!map)return [];dd=dd||doneDates();const ss=SRC.filter(s=>!s.hidden&&s.exam+' '+s.ders===g);
   return MUF[g].map(([k],i)=>{let vNA=true,vAll=true,vD='',sNA=true,sD=null;
     for(const s of ss){const ks=[];s.items.forEach((r,j)=>{if(map[r[0]]?.includes(i))ks.push(s.id+'#'+j)});if(!ks.length)continue;
@@ -867,7 +877,8 @@ function denMeta(it){const M=(it&&it.meta)||{},a=[];if(M.zl)a.push('Zorluk: '+M.
 const dayTasks=d=>Object.values(T).filter(t=>t.date===d).sort((a,b)=>(a.order??0)-(b.order??0));
 /* ex: düzenlenen görev; onun planı "başka günde planlı" sayılmaz (yapılanlar yine sayılır) */
 function itemStatus(ex){const st={};
-  Object.values(T).forEach(t=>{const sn=t.done?null:new Set(t.seen||[]);(t.refs||[]).forEach(r=>{const o=st[r]||(st[r]={});if(t.done||sn.has(r))o.done=true;else if(t.id!==ex&&(!o.plan||t.date<o.plan))o.plan=t.date})});return st}
+  Object.values(T).forEach(t=>{const sn=t.done?null:new Set(t.seen||[]);(t.refs||[]).forEach(r=>{const o=st[r]||(st[r]={});if(t.done||sn.has(r)){o.done=true;o.tdone=true}else if(t.id!==ex&&(!o.plan||t.date<o.plan))o.plan=t.date})});
+  const P=S.pre||{};Object.keys(P).forEach(k=>{const o=st[k]||(st[k]={});o.done=true;o.pre=P[k]});return st}
 
 function toast(msg,undo){const e=$('toast');e.innerHTML=esc(msg)+(undo?' <button id="undo">Geri al</button>':'');e.hidden=false;
   if(undo)$('undo').onclick=()=>{undo();e.hidden=true};clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,undo?4500:1800)}
@@ -1020,7 +1031,7 @@ function srcStat(s,st,dd,RM){const its=s.items.map((r,i)=>ITEM[s.id+'#'+i]).filt
   const w=it=>isV?(it.sn||0):s.type==='den'?1:(it.soru||0);
   const o={s,its,isV,n:its.length,nd:0,np:0,q:0,qd:0,W:0,Wd:0,Wp:0,last:'',acc:{d:0,y:0,b:0},rem:0,nx:null,sec:0,secd:0,nets:[]};
   its.forEach(it=>{const x=st[it.k]||{},ww=w(it);o.W+=ww;o.q+=isV?0:(it.soru||0);o.sec+=isV?(it.sn||0):0;
-    if(x.done){o.nd++;o.Wd+=ww;o.qd+=isV?0:(it.soru||0);o.secd+=isV?(it.sn||0):0;const dt=dd[it.k];if(dt&&dt>o.last)o.last=dt;
+    if(x.done){o.nd++;o.Wd+=ww;o.qd+=isV?0:(it.soru||0);o.secd+=isV?(it.sn||0):0;const dt=x.tdone?dd[it.k]:'';if(dt&&dt>o.last)o.last=dt;
       const r=RM.m[it.k];if(r){o.acc.d+=r.d;o.acc.y+=r.y;o.acc.b+=r.b;if(r.den)o.nets.push(net(r))}}
     else{o.rem+=itemMinS(it);if(x.plan){o.np++;o.Wp+=ww}else if(!o.nx)o.nx=it}});
   const ag=RM.agg[s.id];if(ag){o.acc.d+=ag.d;o.acc.y+=ag.y;o.acc.b+=ag.b}
@@ -1053,7 +1064,7 @@ function renderSrcList(st,dd){const RM=resMap(),gi=g=>{const i=GORD.indexOf(g);r
   $('pft').onclick=e=>{const b=e.target.closest('button');if(!b)return;PV.ft=b.dataset.f;pvSave();renderProg()};
   $('progview').querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{PV.src=b.dataset.src;render();scrollTo({top:0})});
 }
-let _bOpen={};
+let _bOpen={},_bMark=null;
 function renderSrcDet(s,st,dd){const RM=resMap(),o=srcStat(s,st,dd,RM),g=s.exam+' '+s.ders,isV=o.isV,isD=s.type==='den';
   const groups=[];const gm={};o.its.forEach(it=>{const k=it.konu||'Diğer';if(!gm[k]){gm[k]={k,its:[]};groups.push(gm[k])}gm[k].its.push(it)});
   const q=o.acc.d+o.acc.y+o.acc.b;
@@ -1067,19 +1078,32 @@ function renderSrcDet(s,st,dd){const RM=resMap(),o=srcStat(s,st,dd,RM),g=s.exam+
   kp.push(['Planlı '+U,String(o.np)]);kp.push(['Kalan süre',o.nd<o.n?fmtC(o.rem):'—']);if(o.last)kp.push(['Son çalışma',dmy(o.last)]);
   h+='<div class="bkp">'+kp.map(x=>'<div><span>'+x[0]+'</span><b class="num">'+esc(x[1])+'</b>'+(x[2]?'<small>'+esc(x[2])+'</small>':'')+'</div>').join('')+'</div>';
   if(o.nx)h+='<button class="btn primary bnx" id="badd">+ Sıradakiyle görev ekle <span class="m">'+esc(o.nx.ad)+'</span></button>';
-  h+='<div class="blg"><span><i class="d"></i>Bitti</span><span><i class="p"></i>Planlı</span><span><i class="nx"></i>Sıradaki</span><span><i></i>Kalan</span></div>';
-  const row=it=>{const x=st[it.k]||{},r=RM.m[it.k],dn=!!x.done,nx=it===o.nx,dt=dn?dd[it.k]:x.plan;
+  const MKm=_bMark===s.id;
+  h+=MKm?'<div class="bmkbar"><span><b>İşaretleme açık</b>Önceden yaptığın '+({test:'testlere',video:'videolara',deneme:'denemelere'}[o.unit])+' dokun. Konunun hepsi için başlıktaki “Tümü”ye bas.</span><button class="btn sm primary" id="bmdone">Bitti</button></div>'
+    :'<div class="blgr"><div class="blg"><span><i class="d"></i>Bitti</span><span><i class="p"></i>Planlı</span><span><i class="nx"></i>Sıradaki</span><span><i></i>Kalan</span></div><button class="btn sm" id="bmark">✓ Önceden yaptıklarımı işaretle</button></div>';
+  const row=it=>{const x=st[it.k]||{},r=RM.m[it.k],dn=!!x.done,nx=it===o.nx,pre=dn&&!x.tdone,dt=pre?'':dn?dd[it.k]:x.plan;
     const sub=isV?fmt(it.sn/60/(S.speed||1))+' ('+S.speed+'x)':isD?denMeta(it):[it.sayfa?'s. '+it.sayfa:'',it.soru?it.soru+' soru':''].filter(Boolean).join(' · ');
     const res=r?(isD?'net '+nf1(net(r))+'<small>'+r.d+'D '+r.y+'Y '+r.b+'B</small>':r.d+'D '+r.y+'Y'+(r.b?' '+r.b+'B':'')):'';
-    return '<div class="bit'+(dn?' d':x.plan?' p':nx?' nx':'')+'"'+(dt?' role="button" tabindex="0" data-go="'+dt+'"':'')+'><span class="bi">'+(dn?CHECK:'')+'</span><span class="bn"><span class="n">'+esc(it.ad)+'</span><span class="m">'+esc(sub)+'</span></span>'+
-      '<span class="br">'+(dn?(res?'<b class="num">'+res+'</b>':'')+'<small>'+esc(dmy(dt))+'</small>':x.plan?'<span class="st p">'+esc(dmy(x.plan))+'</span>':nx?'<span class="st nx">Sıradaki</span>':'')+'</span></div>'};
+    return '<div class="bit'+(dn?' d':x.plan?' p':nx?' nx':'')+(MKm?' mk':'')+'"'+(MKm?' role="button" tabindex="0" data-mk="'+esc(it.k)+'"':dt?' role="button" tabindex="0" data-go="'+dt+'"':'')+'><span class="bi">'+(dn?CHECK:'')+'</span><span class="bn"><span class="n">'+esc(it.ad)+'</span><span class="m">'+esc(sub)+'</span></span>'+
+      '<span class="br">'+(dn?(res?'<b class="num">'+res+'</b>':'')+'<small>'+(pre?'önceden':esc(dmy(dt)))+'</small>':x.plan?'<span class="st p">'+esc(dmy(x.plan))+'</span>':nx?'<span class="st nx">Sıradaki</span>':'')+'</span></div>'};
   h+='<div class="bkonus">'+groups.map(gr=>{const n=gr.its.length,d=gr.its.filter(it=>(st[it.k]||{}).done).length,p=gr.its.filter(it=>{const x=st[it.k]||{};return !x.done&&x.plan}).length,key=s.id+'|'+gr.k;
     const W=gr.its.reduce((a,it)=>a+(isV?it.sn||0:isD?1:it.soru||0),0)||1,Wd=gr.its.reduce((a,it)=>a+((st[it.k]||{}).done?(isV?it.sn||0:isD?1:it.soru||0):0),0),Wp=gr.its.reduce((a,it)=>{const x=st[it.k]||{};return a+(!x.done&&x.plan?(isV?it.sn||0:isD?1:it.soru||0):0)},0);
     const def=groups.length<=2||(d>0&&d<n)||p>0||gr.its.includes(o.nx),op=key in _bOpen?_bOpen[key]:def;
-    return '<details class="bkonu'+(d>=n?' full':'')+'" data-k="'+esc(key)+'"'+(op?' open':'')+'><summary><span class="kn">'+(d>=n?'<span class="kok">'+CHECK+'</span>':'')+esc(gr.k)+'</span><span class="m num">'+d+'/'+n+(p?' · '+p+' planlı':'')+'</span>'+sbar(Wd/W,Wp/W)+'</summary><div class="bitems">'+gr.its.map(row).join('')+'</div></details>'}).join('')+'</div>';
-  h+='<p class="hint psrc">Bitmiş ya da planlı bir '+o.unit+'e dokununca o günü takvimde açar.</p></div>';
+    return '<details class="bkonu'+(d>=n?' full':'')+'" data-k="'+esc(key)+'"'+(op?' open':'')+'><summary><span class="kn">'+(d>=n?'<span class="kok">'+CHECK+'</span>':'')+esc(gr.k)+'</span><span class="m num">'+d+'/'+n+(p?' · '+p+' planlı':'')+'</span>'+(MKm?(d>=n&&gr.its.some(it=>!(st[it.k]||{}).tdone)?'<button class="kall" data-kall="'+esc(gr.k)+'" data-on="0">Kaldır</button>':d<n?'<button class="kall" data-kall="'+esc(gr.k)+'" data-on="1">Tümü</button>':''):'')+sbar(Wd/W,Wp/W)+'</summary><div class="bitems">'+gr.its.map(row).join('')+'</div></details>'}).join('')+'</div>';
+  h+='<p class="hint psrc">'+(MKm?'Görevde tamamladıkların görevden değiştirilir; burada yalnız önceden yaptıklarını işaretleyip kaldırabilirsin.':'Bitmiş ya da planlı bir '+({test:'teste',video:'videoya',deneme:'denemeye'}[o.unit])+' dokununca o günü takvimde açar.')+'</p></div>';
   $('progview').innerHTML=h;
-  $('bback').onclick=()=>{PV.src=null;render();scrollTo({top:0})};
+  $('bback').onclick=()=>{PV.src=null;_bMark=null;render();scrollTo({top:0})};
+  const keep=f=>{const y=scrollY;f();renderProg();scrollTo({top:y})};
+  if($('bmark'))$('bmark').onclick=()=>keep(()=>{_bMark=s.id});
+  if($('bmdone'))$('bmdone').onclick=()=>keep(()=>{_bMark=null});
+  const setPre=(keys,on,msg)=>{if(!keys.length)return;const old={...(S.pre||{})},P={...old};keys.forEach(k=>{if(on)P[k]=today;else delete P[k]});S.pre=P;saveSettings();buzz(8);
+    keep(()=>{});toast(msg,()=>{S.pre=old;saveSettings();keep(()=>{})})};
+  $('progview').querySelectorAll('[data-mk]').forEach(b=>{const f=()=>{const k=b.dataset.mk,x=st[k]||{};
+      if(x.tdone){toast('Bu '+o.unit+' bir görevde tamamlandı; değiştirmek için o görevi aç');return}
+      setPre([k],!x.pre,x.pre?'İşaret kaldırıldı':'Önceden yapıldı olarak işaretlendi')};b.onclick=f;b.onkeydown=e=>{if(e.key==='Enter')f()}});
+  $('progview').querySelectorAll('[data-kall]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const gr=groups.find(x=>x.k===b.dataset.kall);if(!gr)return;
+    if(b.dataset.on==='1'){const ks=gr.its.filter(it=>!(st[it.k]||{}).done).map(it=>it.k);setPre(ks,true,ks.length+' '+o.unit+' önceden yapıldı olarak işaretlendi')}
+    else{const ks=gr.its.filter(it=>(st[it.k]||{}).pre&&!(st[it.k]||{}).tdone).map(it=>it.k);setPre(ks,false,ks.length+' işaret kaldırıldı')}});
   if($('badd'))$('badd').onclick=()=>{const it=o.nx,d=cur>=today?cur:today;
     if(isD){F={cat:'den',date:d,refs:[it.k],manual:false,note:'',speed:S.speed,exam:s.exam,ders:s.ders,kaynak:s.name};drawForm();return}
     F={cat:s.type,date:d,refs:[],manual:false,note:'',speed:S.speed,exam:s.exam,ders:s.ders,konu:it.konu,kaynak:s.name};drawForm()};
@@ -1736,7 +1760,7 @@ addEventListener('popstate',()=>{_guard=false;const w=$('sheetwrap');
   if(!w.hidden&&!w.classList.contains('closing')){requestClose();ensureGuard();return}
   if(document.getElementById('ghost')||document.querySelector('.ghost'))return;
   if(edit){edit=false;render();ensureGuard();return}
-  if(view==='prog'&&PV&&PV.src){PV.src=null;render();scrollTo({top:0});ensureGuard();return}
+  if(view==='prog'&&PV&&PV.src){PV.src=null;_bMark=null;render();scrollTo({top:0});ensureGuard();return}
   if(view==='prog'&&PV&&PV.g){PV.g=null;_pOpen=-1;render();scrollTo({top:0});ensureGuard();return}
   if(view!=='cal'){view='cal';render();scrollTo({top:0});ensureGuard();return}
   if(cur!==today){cur=today;weekStart=monday(cur);render();ensureGuard();return}
