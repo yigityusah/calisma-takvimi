@@ -968,7 +968,13 @@ function openAddFor(g,i,cat){const k=MUF[g][i][0],d=cur>=today?cur:today;
   if(!pick){toast('Bu konu için kaynak bulunamadı');return}
   F={cat,date:d,refs:[],manual:false,note:'',speed:S.speed,exam:pick.s.exam,ders:pick.s.ders,konu:pick.sk,kaynak:pick.s.name};drawForm()}
 let _ak='',justDone=null,swipeDir=0;
-function render(){try{rutTick()}catch(e){}render0();const k=view+'|'+(view==='cal'?cur:view==='prog'&&PV?(PV.g||''):'');if(k!==_ak){_ak=k;animIn()}
+/* "Bitmeyenleri pazara taşı" ile telafi gününe taşınan görevler o gün de bitmezse ertesi gün silinir (birikmesin); yapılan kısım tamamlandı olarak kalır */
+let _offDay='';
+function offTick(){if(!(col||LOCAL_ONLY)||_offDay===today)return;_offDay=today;
+  const gone=Object.values(T).filter(t=>t.off&&t.off===t.date&&!t.done&&t.date<today);if(!gone.length)return;
+  const back=gone.map(t=>{const snap=JSON.parse(JSON.stringify(t)),c=splitPart(t);delete SPLITS[t.id];if(c){delete c.off;put(c)}del(t.id);return {snap,cid:c&&c.id}});
+  setTimeout(()=>toast(gone.length+' görev telafi gününde de bitmediği için silindi',()=>{back.forEach(({snap,cid})=>{if(cid&&T[cid])del(cid);delete snap.off;put(snap)});render()}),400)}
+function render(){try{rutTick()}catch(e){}try{offTick()}catch(e){}render0();const k=view+'|'+(view==='cal'?cur:view==='prog'&&PV?(PV.g||''):'');if(k!==_ak){_ak=k;animIn()}
   if(justDone){const c=document.querySelector('.card[data-id="'+justDone+'"]');justDone=null;if(c){c.classList.add('justdone');setTimeout(()=>c.classList.remove('justdone'),1000)}}}
 function animIn(){if(document.documentElement.classList.contains('noanim'))return;const root=$(view==='cal'?'calview':view+'view');if(!root)return;
   let els=view==='cal'?[$('sum'),...$('tasks').children]:[...(root.children.length===1?root.firstElementChild.children:root.children)];els=els.filter(Boolean).slice(0,12);
@@ -1051,12 +1057,12 @@ function splitPart(t){if(t.done)return null;const sn=(t.seen||[]).filter(r=>(t.r
 function moveTo(t,d){const o=t.date;if(d!==o)splitPart(t);t.date=d;t.order=nextOrder(d);put(t);return o}
 /* taşımadan önce sor: bugüne kadar olan bitmemiş görevlerde yapılan kısım eski günde kalsın */
 const mvAsk=(t,d)=>!t.done&&t.date<=today&&d!==t.date;
-function askMove(list,d,done){const need=list.filter(t=>mvAsk(t,d));
+function askMove(list,d,done,off){const need=list.filter(t=>mvAsk(t,d));
   const go=()=>{const back=list.map(t=>({t,o:t.date,ord:t.order,snap:JSON.parse(JSON.stringify(t))})),fin=[];
     list.forEach(t=>{const r=DR[t.id];if(r&&r.on){const R=(t.refs||[]).filter(x=>ITEM[x]),hasR=(t.cat==='sb'||t.cat==='video')&&R.length,sn=hasR?R.filter(x=>r.sn.has(x)):[],dk=parseInt(r.dk,10);
         if(hasR&&sn.length&&sn.length>=R.length){t.done=true;t.actual=dk>0?dk:(+t.dk||0);delete t.seen;delete t.pact;put(t);fin.push(t);return}
         if(sn.length)t.seen=sn;else delete t.seen;if(dk>0)t.pact=dk;else delete t.pact}
-      moveTo(t,d)});
+      moveTo(t,d);if(off){t.off=d;put(t)}});
     closeSheet();buzz(12);render();
     const n=list.length-fin.length,msg=(n?(list.length>1?n+' görev ':'')+(d===today?'bugüne':d===addD(today,1)?'yarına':nice(d)+' gününe')+' taşındı':'')+(fin.length?(n?' · ':'')+fin.length+' görev tamamlandı':'');
     toast(msg,()=>{back.forEach(({t,o,ord,snap})=>{const sp=SPLITS[t.id];if(sp){if(T[sp.cid])del(sp.cid);delete SPLITS[t.id]}Object.keys(t).forEach(k=>{if(!(k in snap))delete t[k]});Object.assign(t,snap);t.date=o;t.order=ord;put(t)});render()});
@@ -1919,7 +1925,7 @@ function renderWeekView(){
   h+='<div class="box"><h3>Günlük (saat)</h3>'+bars(dv.map(v=>v/60),DN,S.target,days.indexOf(today),v=>v.toFixed(1))+'<p class="hint" style="margin:0">Kesikli çizgi günlük hedefin ('+S.target+' sa). Bitirme süresi girdiğin görevler gerçek süreyle sayılır.</p></div>';
   const GA=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'],GD=['pazartesiye','salıya','çarşambaya','perşembeye','cumaya','cumartesiye','pazara'];
   h+='<div class="box"><h3>Bitmeyen görevler</h3><div class="offd"><span class="m">Off day (telafi günü)</span><div class="dchips" id="offd">'+DN.map((g,i)=>'<button type="button" data-o="'+i+'" aria-pressed="'+(i===oi)+'">'+g+'</button>').join('')+'</div></div>'+
-    (movable.length?'<p class="hint" style="margin:0">'+(oi?GA[oi]+' öncesinde bitmeyen ':'')+movable.length+' görev ('+esc(fmt(movable.reduce((a,t)=>a+remDk(t),0)))+') var.</p><button class="btn primary" id="tosun">Bitmeyenleri '+GD[oi]+' taşı</button>':'<p class="hint" style="margin:0">'+(oi?GA[oi]+' gününe taşınacak görev yok.':'Pazartesi telafi günü; önceki günlerin bitmeyenleri için takvimdeki “Bugüne taşı”yı kullan.')+'</p>')+
+    (movable.length?'<p class="hint" style="margin:0">'+(oi?GA[oi]+' öncesinde bitmeyen ':'')+movable.length+' görev ('+esc(fmt(movable.reduce((a,t)=>a+remDk(t),0)))+') var. Taşıdıkların '+GA[oi].toLocaleLowerCase('tr')+' günü de bitmezse ertesi gün kendiliğinden silinir; yaptığın kısım tamamlandı olarak kalır.</p><button class="btn primary" id="tosun">Bitmeyenleri '+GD[oi]+' taşı</button>':'<p class="hint" style="margin:0">'+(oi?GA[oi]+' gününe taşınacak görev yok.':'Pazartesi telafi günü; önceki günlerin bitmeyenleri için takvimdeki “Bugüne taşı”yı kullan.')+'</p>')+
     (open.length?'<div class="dl">'+open.sort((x,y)=>x.date<y.date?-1:1).map(t=>'<div><span><span class="dsw" style="--dc:'+dcolor(dkey(t))+'"></span>'+esc(t.title)+' <span class="m">· '+esc(CATS[t.cat])+'</span></span><span class="m">'+DN[(parse(t.date).getDay()+6)%7]+'</span><span class="num">'+esc(fmt(+t.dk||0))+'</span></div>').join('')+'</div>':'')+'</div>';
   // ders bazında
   const by={};ts.forEach(t=>{const k=dkey(t)||'Diğer';const o=by[k]||(by[k]={p:0,d:0});o.p+=+t.dk||0;o.d+=spent(t)});
@@ -1932,8 +1938,7 @@ function renderWeekView(){
   h+='<p class="hint" style="margin:0">Şimdiye kadar toplam <b>'+esc(fmt(total))+'</b> çalıştın, soru bankalarından <b>'+soru+'</b> soru çözdün.</p></div>';
   $('weekview').innerHTML=h;
   $('wprev').onclick=()=>{weekStart=addD(weekStart,-7);render()};$('wnext').onclick=()=>{weekStart=addD(weekStart,7);render()};
-  if($('tosun'))$('tosun').onclick=()=>{const back=movable.map(t=>[t,t.date]);movable.forEach(t=>moveTo(t,offD));render();
-    toast(back.length+' görev '+GD[oi]+' taşındı',()=>{back.forEach(([t,d])=>unmove(t,d));render()})};
+  if($('tosun'))$('tosun').onclick=()=>askMove(movable,offD,null,true);
   $('weekview').querySelectorAll('#offd [data-o]').forEach(x=>x.onclick=()=>{S.off=+x.dataset.o;saveSettings();render()});
 }
 
