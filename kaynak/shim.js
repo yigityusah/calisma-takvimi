@@ -12,6 +12,18 @@ function fb(){if(!cfg)return Promise.resolve(null);if(fbP)return fbP;
     return {A,F,auth,db,user}})().catch(e=>{console.warn('firebase',e);return null});
   return fbP}
 window.FB=fb;window.FBCFG=()=>cfg;
+/* ---- uygulama olarak yükleme (Chrome, Samsung Internet, Edge) ---- */
+let BIP=null;const SA=()=>{try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true}catch(e){return false}};
+const IUI=()=>{try{window.INSTALL_UI&&INSTALL_UI()}catch(e){}};
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();BIP=e;IUI()});
+window.addEventListener('appinstalled',()=>{BIP=null;IUI();try{toast('Makoç yüklendi; ana ekrandan açabilirsin')}catch(x){}});
+window.IS_APP=SA;window.CAN_INSTALL=()=>!!BIP&&!SA();
+window.DO_INSTALL=async()=>{if(!BIP)return false;const e=BIP;try{await e.prompt();const c=await e.userChoice;if(c&&c.outcome==='accepted')BIP=null;return !!(c&&c.outcome==='accepted')}catch(x){BIP=null;return false}finally{IUI()}};
+window.PWA_INST_FILL=()=>{const el=document.getElementById('instin');if(!el)return;
+  el.innerHTML=SA()?'<p class="hint" style="margin:0">Makoç şu an yüklü uygulama olarak açık.</p>'
+    :BIP?'<p class="hint" style="margin:0">Bu tarayıcı Makoç\'u uygulama olarak yükleyebilir. Ana ekrana simgesi gelir, tam ekran ve internetsiz de açılır.</p><button class="btn primary" id="instgo">Uygulamayı yükle</button>'
+    :'<p class="hint" style="margin:0">Bu tarayıcı şu an yükleme düğmesi vermiyor. Önce ana ekrandaki eski Makoç simgesini kaldır, sonra:<br>• <b>Samsung Internet:</b> alttaki ≡ → <b>Sayfa ekle</b> → <b>Ana ekran</b><br>• <b>Chrome:</b> sağ üstteki ⋮ → <b>Uygulamayı yükle</b><br>Gizli moddaysan normal sekmede aç.</p>';
+  const b=document.getElementById('instgo');if(b)b.onclick=()=>DO_INSTALL()};
 window.FBSET=c=>{try{if(c)localStorage.setItem('fb-config',JSON.stringify(c));else localStorage.removeItem('fb-config')}catch(e){}location.reload()};
 window.FBLOGIN=async()=>{const f=await fb();if(!f)throw new Error('Firebase ayarı yok');const p=new f.A.GoogleAuthProvider();
   try{await f.A.signInWithPopup(f.auth,p)}catch(e){if(/popup-blocked|operation-not-supported/.test(e.code||''))return f.A.signInWithRedirect(f.auth,p);throw e}location.reload()};
@@ -109,12 +121,12 @@ window.claude={use:async n=>{
   if(n==='sample')return AI;
   return null}};
 /* ---- ayarlar kutuları ---- */
-window.PWA_BOXES=()=>{const k=getKeys();return '<div class="box" id="acbox"><h3>Hesap ve eşitleme</h3><p class="hint" style="margin:0" id="acst">Kontrol ediliyor…</p><div class="row" id="acbtns"></div>'+
+window.PWA_BOXES=()=>{const k=getKeys();return '<div class="box" id="instbox"><h3>Uygulama olarak yükle</h3><div id="instin"></div></div><div class="box" id="acbox"><h3>Hesap ve eşitleme</h3><p class="hint" style="margin:0" id="acst">Kontrol ediliyor…</p><div class="row" id="acbtns"></div>'+
   '<details><summary class="hint">Firebase ayarı</summary><p class="hint">Firebase konsolundaki firebaseConfig kodunu yapıştır.</p><textarea id="fbcfg" rows="5" style="width:100%;font:inherit;font-size:.8rem;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink)">'+(cfg?JSON.stringify(cfg,null,1).replace(/</g,'&lt;'):'')+'</textarea><div class="row"><button class="btn sm" id="fbsave">Kaydet</button>'+(cfg&&!FB_EMBED?'<button class="btn sm" id="fbclear">Kaldır</button>':'')+'</div></details></div>'+
   '<div class="box" id="aibox"><h3>Yapay zekâ</h3><p class="hint" style="margin:0">Karne ve kitap içindekileri okumak için kullanılır. Anahtarlar bu cihazda ve Google ile giriş yaptıysan hesabında saklanır; böylece giriş yaptığın her cihaza kendiliğinden gelir. Sırayla denenir: biri kotasını doldurursa ya da hata verirse sıradakine geçilir.</p>'+
   PROV.map(([p,n],i)=>'<label class="aik"><span>'+(i+1)+'. '+n+(p==='openai'?' <small>(ücretli)</small>':'')+'</span><input type="password" autocomplete="off" data-aik="'+p+'" value="'+(k[p]||'').replace(/"/g,'&quot;')+'" placeholder="API anahtarı"><button class="btn sm" data-ait="'+p+'">Test</button><small class="hint" data-aires="'+p+'"></small></label>').join('')+
   '<details><summary class="hint">Model seçimi (isteğe bağlı)</summary><p class="hint">Boş bırakırsan en iyi ücretsiz model otomatik seçilir.</p>'+PROV.map(([p,n])=>'<label class="aik"><span>'+n+' modeli</span><input type="text" data-aim="'+p+'Model" value="'+(k[p+'Model']||'').replace(/"/g,'&quot;')+'" placeholder="otomatik"></label>').join('')+'</details></div>'};
-window.PWA_WIRE=()=>{
+window.PWA_WIRE=()=>{PWA_INST_FILL();
   const st=$('acst'),bt=$('acbtns');
   if(!cfg){st.textContent='Eşitleme kapalı: veriler sadece bu cihazda. Açmak için aşağıya Firebase ayarını yapıştır.'}
   else fb().then(f=>{if(!f){st.textContent='Firebase\'e bağlanılamadı (internet yok ya da ayar hatalı). Veriler bu cihazda saklanıyor.';return}

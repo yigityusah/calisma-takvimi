@@ -824,6 +824,11 @@ html.m-d .th-orm{--tp:#000;--ts:#1E2C23;--ti:#E6EFE6;--t1:#7BC497;--t2:#D9A673;-
 .sumk b{overflow:visible}
 html.t-mono .day.wk .dd::before{inset:auto 4px -6px 4px;height:2px}
 html.t-mono .day .dm{margin-top:4px}
+.instc{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;background:var(--mark-soft);border:1px solid color-mix(in srgb,var(--mark) 35%,transparent);border-radius:var(--r,14px);padding:10px 8px 10px 12px}
+.instc .ici{width:34px;height:34px;border-radius:50%;background:var(--mark);display:grid;place-items:center}
+.instc .ici svg{width:18px;height:18px;fill:none;stroke:var(--on);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.instc .ict{display:flex;flex-direction:column;gap:1px;min-width:0}.instc .ict b{font-size:.86rem}.instc .ict small{font-size:.72rem;color:var(--muted)}
+.instc .x{width:30px;height:30px}
 </style>
 </head><body>
 <script>(function(){
@@ -840,6 +845,18 @@ function fb(){if(!cfg)return Promise.resolve(null);if(fbP)return fbP;
     return {A,F,auth,db,user}})().catch(e=>{console.warn('firebase',e);return null});
   return fbP}
 window.FB=fb;window.FBCFG=()=>cfg;
+/* ---- uygulama olarak yükleme (Chrome, Samsung Internet, Edge) ---- */
+let BIP=null;const SA=()=>{try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true}catch(e){return false}};
+const IUI=()=>{try{window.INSTALL_UI&&INSTALL_UI()}catch(e){}};
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();BIP=e;IUI()});
+window.addEventListener('appinstalled',()=>{BIP=null;IUI();try{toast('Makoç yüklendi; ana ekrandan açabilirsin')}catch(x){}});
+window.IS_APP=SA;window.CAN_INSTALL=()=>!!BIP&&!SA();
+window.DO_INSTALL=async()=>{if(!BIP)return false;const e=BIP;try{await e.prompt();const c=await e.userChoice;if(c&&c.outcome==='accepted')BIP=null;return !!(c&&c.outcome==='accepted')}catch(x){BIP=null;return false}finally{IUI()}};
+window.PWA_INST_FILL=()=>{const el=document.getElementById('instin');if(!el)return;
+  el.innerHTML=SA()?'<p class="hint" style="margin:0">Makoç şu an yüklü uygulama olarak açık.</p>'
+    :BIP?'<p class="hint" style="margin:0">Bu tarayıcı Makoç\'u uygulama olarak yükleyebilir. Ana ekrana simgesi gelir, tam ekran ve internetsiz de açılır.</p><button class="btn primary" id="instgo">Uygulamayı yükle</button>'
+    :'<p class="hint" style="margin:0">Bu tarayıcı şu an yükleme düğmesi vermiyor. Önce ana ekrandaki eski Makoç simgesini kaldır, sonra:<br>• <b>Samsung Internet:</b> alttaki ≡ → <b>Sayfa ekle</b> → <b>Ana ekran</b><br>• <b>Chrome:</b> sağ üstteki ⋮ → <b>Uygulamayı yükle</b><br>Gizli moddaysan normal sekmede aç.</p>';
+  const b=document.getElementById('instgo');if(b)b.onclick=()=>DO_INSTALL()};
 window.FBSET=c=>{try{if(c)localStorage.setItem('fb-config',JSON.stringify(c));else localStorage.removeItem('fb-config')}catch(e){}location.reload()};
 window.FBLOGIN=async()=>{const f=await fb();if(!f)throw new Error('Firebase ayarı yok');const p=new f.A.GoogleAuthProvider();
   try{await f.A.signInWithPopup(f.auth,p)}catch(e){if(/popup-blocked|operation-not-supported/.test(e.code||''))return f.A.signInWithRedirect(f.auth,p);throw e}location.reload()};
@@ -937,12 +954,12 @@ window.claude={use:async n=>{
   if(n==='sample')return AI;
   return null}};
 /* ---- ayarlar kutuları ---- */
-window.PWA_BOXES=()=>{const k=getKeys();return '<div class="box" id="acbox"><h3>Hesap ve eşitleme</h3><p class="hint" style="margin:0" id="acst">Kontrol ediliyor…</p><div class="row" id="acbtns"></div>'+
+window.PWA_BOXES=()=>{const k=getKeys();return '<div class="box" id="instbox"><h3>Uygulama olarak yükle</h3><div id="instin"></div></div><div class="box" id="acbox"><h3>Hesap ve eşitleme</h3><p class="hint" style="margin:0" id="acst">Kontrol ediliyor…</p><div class="row" id="acbtns"></div>'+
   '<details><summary class="hint">Firebase ayarı</summary><p class="hint">Firebase konsolundaki firebaseConfig kodunu yapıştır.</p><textarea id="fbcfg" rows="5" style="width:100%;font:inherit;font-size:.8rem;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink)">'+(cfg?JSON.stringify(cfg,null,1).replace(/</g,'&lt;'):'')+'</textarea><div class="row"><button class="btn sm" id="fbsave">Kaydet</button>'+(cfg&&!FB_EMBED?'<button class="btn sm" id="fbclear">Kaldır</button>':'')+'</div></details></div>'+
   '<div class="box" id="aibox"><h3>Yapay zekâ</h3><p class="hint" style="margin:0">Karne ve kitap içindekileri okumak için kullanılır. Anahtarlar bu cihazda ve Google ile giriş yaptıysan hesabında saklanır; böylece giriş yaptığın her cihaza kendiliğinden gelir. Sırayla denenir: biri kotasını doldurursa ya da hata verirse sıradakine geçilir.</p>'+
   PROV.map(([p,n],i)=>'<label class="aik"><span>'+(i+1)+'. '+n+(p==='openai'?' <small>(ücretli)</small>':'')+'</span><input type="password" autocomplete="off" data-aik="'+p+'" value="'+(k[p]||'').replace(/"/g,'&quot;')+'" placeholder="API anahtarı"><button class="btn sm" data-ait="'+p+'">Test</button><small class="hint" data-aires="'+p+'"></small></label>').join('')+
   '<details><summary class="hint">Model seçimi (isteğe bağlı)</summary><p class="hint">Boş bırakırsan en iyi ücretsiz model otomatik seçilir.</p>'+PROV.map(([p,n])=>'<label class="aik"><span>'+n+' modeli</span><input type="text" data-aim="'+p+'Model" value="'+(k[p+'Model']||'').replace(/"/g,'&quot;')+'" placeholder="otomatik"></label>').join('')+'</details></div>'};
-window.PWA_WIRE=()=>{
+window.PWA_WIRE=()=>{PWA_INST_FILL();
   const st=$('acst'),bt=$('acbtns');
   if(!cfg){st.textContent='Eşitleme kapalı: veriler sadece bu cihazda. Açmak için aşağıya Firebase ayarını yapıştır.'}
   else fb().then(f=>{if(!f){st.textContent='Firebase\'e bağlanılamadı (internet yok ya da ayar hatalı). Veriler bu cihazda saklanıyor.';return}
@@ -966,6 +983,7 @@ window.PWA_WIRE=()=>{
   <div id="calview">
     <div class="calgrid">
       <div class="lcol">
+      <div id="instc" hidden></div>
       <div class="hchips" id="hchips"></div>
       <div class="week"><button class="nav" id="prev" aria-label="Önceki hafta">‹</button><div class="days" id="days"></div><button class="nav" id="next" aria-label="Sonraki hafta">›</button></div>
       <div class="month" id="month"></div>
@@ -1180,6 +1198,12 @@ function renderCarry(){const el=$('carry');if(!el)return;let hide='';try{hide=lo
   el.innerHTML='<div class="carry"><span><b>'+lo.length+' bitmemiş görev</b> önceki günlerden kaldı · '+esc(fmt(lo.reduce((a,t)=>a+remDk(t),0)))+'</span><button class="btn sm primary" id="loMove">Bugüne taşı</button><button class="btn sm" id="loHide">Gizle</button></div>';
   $('loMove').onclick=()=>askMove(lo,today);
   $('loHide').onclick=()=>{try{localStorage.setItem('mk-lo-hide',today)}catch(e){}renderCarry()}}
+/* tarayıcıda açıkken: "uygulama olarak yükle" kartı (yüklü uygulamada görünmez) */
+window.INSTALL_UI=()=>{const c=$('instc');if(c){let off=false;try{off=localStorage.getItem('mk-inst-off')==='1'}catch(e){}
+    const show=!!(window.CAN_INSTALL&&CAN_INSTALL())&&!off;c.hidden=!show;
+    c.innerHTML=show?'<div class="instc"><span class="ici" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg></span><span class="ict"><b>Makoç\'u uygulama olarak yükle</b><small>Ana ekrandan tek dokunuşla, tam ekran açılır.</small></span><button class="btn sm primary" id="instgo2">Yükle</button><button class="x" id="instx" aria-label="Gizle">×</button></div>':'';
+    if(show){$('instgo2').onclick=()=>DO_INSTALL();$('instx').onclick=()=>{try{localStorage.setItem('mk-inst-off','1')}catch(e){}INSTALL_UI()}}}
+  if(window.PWA_INST_FILL)PWA_INST_FILL()};
 /* takvim başı: sınava kalan gün, çalışma serisi, bu hafta */
 const YKS0='2027-06-19';
 function dayWork(){const m={};Object.values(T).forEach(t=>{const v=spent(t);if(v>0)m[t.date]=(m[t.date]||0)+v});return m}
@@ -1192,7 +1216,7 @@ function renderHead(){const el=$('hchips');if(!el)return;const W=dayWork(),yk=S.
     ch(n>=3?' hot':'',IC.s,n,'gün seri',n?n+' gündür üst üste çalışıyorsun':'Bugün çalışınca seri başlar')+
     ch('',IC.w,nf1(wk/60)+' sa','bu hafta','Bu hafta çalıştığın süre')}
 function renderDay(){
-  renderCarry();renderHead();
+  renderCarry();renderHead();try{INSTALL_UI()}catch(e){}
   const ts=dayTasks(cur),dn=ts.reduce((a,t)=>a+spent(t),0),tot=ts.reduce((a,t)=>a+planMin(t),0),goal=S.target*60,sc=Math.max(goal,tot);
   const left=goal-tot,pg=goal?Math.min(1,dn/goal):0,nd=ts.filter(t=>t.done).length;
   $('sum').innerHTML='<div class="sumtop"><span class="pring sring" style="--p:'+pg+'"><span><b class="num">%'+Math.round(pg*100)+'</b><small>hedef</small></span></span>'+
@@ -2434,7 +2458,7 @@ function openSettings(){themeFont('def');themeFont('orm');
     sec('tek','Tekrar aralıkları','Konu bitince kaç gün arayla hatırlatılsın','<div class="box" id="arabox">'+araBox()+'</div>',1)+
     sec('hes','Hesap ve yedek',window.PWA?'Google hesabı, eşitleme, yedekler':'Yedekler','<div class="box" id="bkbox"></div>')+
     (window.PWA_BOXES?sec('ai','Yapay zekâ','Karne ve içindekiler okuma anahtarları','',1)+'<div hidden id="pwah">'+PWA_BOXES()+'</div>':'')+'</div>');
-  if($('pwah')){const ac=$('acbox'),ai=$('aibox');if(ac)$('sec-hes').prepend(ac);if(ai)$('sec-ai').append(ai);[...$('pwah').children].forEach(x=>$('sec-hes').append(x));$('pwah').remove()}
+  if($('pwah')){const ac=$('acbox'),ai=$('aibox'),ib=$('instbox');if(ac)$('sec-hes').prepend(ac);if(ib)$('sec-hes').prepend(ib);if(ai)$('sec-ai').append(ai);[...$('pwah').children].forEach(x=>$('sec-hes').append(x));$('pwah').remove()}
   $('panel').querySelectorAll('details.sec').forEach(d=>d.ontoggle=()=>{SO[d.dataset.sec]=d.open||undefined;try{localStorage.setItem('mk-sec',JSON.stringify(SO))}catch(e){}});
   backupBox();wireAra();wireTheme();wireRut();wireKaynak();if(window.PWA_WIRE)PWA_WIRE();
   $('close').onclick=closeSheet;
