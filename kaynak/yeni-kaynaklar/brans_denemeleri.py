@@ -51,14 +51,6 @@ KITAPLAR = [
     "Dersia Yayınları AYT XXL Edebiyat Branş Denemeleri Güncel Baskı",
     "Dersia Yayınları XXL TYT Türkçe Branş Denemeleri Güncel Baskı",
     # adında deneme sayısı yazmayanlar: (ad, sayfa sayısı) -> sayı sayfadan tahmin edilir
-    ("ÜçDörtBeş Yayınları AYT Edebiyat Branş Denemeleri", 136),
-    ("ÜçDörtBeş Yayınları AYT Matematik Branş Denemeleri", 176),
-    ("ÜçDörtBeş Yayınları AYT Tarih Branş Denemeleri", 128),
-    ("ÜçDörtBeş Yayınları TYT Biyoloji Branş Denemeleri", 120),
-    ("ÜçDörtBeş Yayınları TYT Fizik Branş Denemeleri", 128),
-    ("ÜçDörtBeş Yayınları TYT Kimya Branş Denemeleri", 120),
-    ("ÜçDörtBeş Yayınları TYT Matematik Branş Denemeleri", 160),
-    ("ÜçDörtBeş Yayınları TYT Türkçe Branş Denemeleri", 144),
     ("Apotemi Yayınları AYT Biyoloji Branş Denemeleri", 120),
     ("Apotemi Yayınları AYT Fizik Branş Denemeleri", 120),
     ("Apotemi Yayınları AYT Kimya Branş Denemeleri", 128),
@@ -72,6 +64,81 @@ KITAPLAR = [
     ("3D Yayınları AYT Kimya Simülasyon 24 Deneme", 96),
     ("3D Yayınları AYT Matematik Simülasyon 10 lu Denemeleri", 160),
     ("3D Yayınları TYT Biyoloji Simülasyon 48 Deneme", 96),
+    # yayın yayın arama (konsoldan toplu); yalnız popüler yayınların tek ders denemeleri
+    "3D Yayınları TYT Fizik Simülasyon 48 Deneme",
+    "3D Yayınları TYT Kimya Simülasyon 48 Deneme",
+    "3D Yayınları TYT Matematik Simülasyon 10 Deneme",
+    "3D Yayınları TYT Türkçe Simülasyon 10 Deneme",
+    "3D Yayınları TYT Paragraf Simülasyon 20 li Deneme",
+    ("Endemik Yayınları AYT Biyoloji Branş Denemeleri", 120),
+    ("Endemik Yayınları AYT Fizik Branş Denemeleri", 128),
+    ("Endemik Yayınları AYT Kimya Branş Denemeleri", 120),
+    ("Endemik Yayınları AYT Matematik Branş Denemeleri", 160),
+    ("Endemik Yayınları TYT Matematik Branş Denemeleri", 144),
+    ("Endemik Yayınları TYT Türkçe Branş Denemeleri", 136),
+    "Paraf Yayınları AYT Biyoloji IQ Video Çözümlü 25 Branş Deneme",
+    "Paraf Yayınları AYT Fizik IQ Video Çözümlü 25 Branş Deneme",
+    "Paraf Yayınları AYT İşlemsiz Fizik 15 Branş Denemesi",
+    "Paraf Yayınları AYT Kimya IQ Video Çözümlü 25 Branş Deneme",
+    "Paraf Yayınları TYT Fizik IQ Video Çözümlü 45 Branş Deneme",
+    "Paraf Yayınları TYT Kimya IQ Video Çözümlü 45 Branş Deneme",
+    "Paraf Yayınları AYT IQ Matematik 15 Branş Denemesi",
+    "Paraf Yayınları TYT IQ Biyoloji 45 Branş Denemesi",
+    "Paraf Yayınları TYT IQ Matematik Video Çözümlü 15 Branş Deneme",
+    "Paraf Yayınları TYT IQ Türkçe Video Çözümlü 15 Branş Deneme",
+    "Yayın Denizi TYT Türkçe 16 x 40 Branş Denemeleri",
+    ("Karekök Yayınları AYT Fizik Branş Denemeleri", 128),
+    ("Karekök Yayınları AYT Matematik Branş Denemeleri", 160),
+    ("Karekök Yayınları TYT Matematik Branş Denemeleri", 152),
+    ("Karekök Yayınları TYT Türkçe Branş Denemeleri", 144),
+    "Orbital Yayınları AYT Kimya 25 x 13 Branş Denemeleri",
+    "Orbital Yayınları AYT Kimya Ferrum 21 x 13 Branş Denemeleri",
+    "Orbital Yayınları TYT Kimya 40 x 7 Branş Denemeleri",
+    "Orbital Yayınları TYT Kimya Ferrum 30 x 7 Branş Denemeleri",
+    "Biyotik Yayınları AYT Biyoloji Biyotik 30 x 13 Denemeleri",
+    "Biyotik Yayınları TYT Biyoloji Biyotik 60 x 6 Denemeleri",
+    ("Miray Yayınları AYT Matematik Branş Denemeleri", 144),
+    ("Miray Yayınları TYT Biyoloji Branş Denemeleri", 96),
+    ("Miray Yayınları TYT Fizik Branş Denemeleri", 96),
+    ("Miray Yayınları TYT Kimya Branş Denemeleri", 96),
+    ("Miray Yayınları TYT Matematik Branş Denemeleri", 128),
+    ("Miray Yayınları TYT Türkçe Branş Denemeleri", 112),
+    "Hız ve Renk Yayınları AYT Biyoloji 24 x 13 Denemeleri",
+    "Hız ve Renk Yayınları AYT Fizik 24 x 14 Denemeleri",
+    "Hız ve Renk Yayınları AYT Kimya 24 x 13 Denemeleri",
+    "Hız ve Renk Yayınları AYT Matematik 15 x 40 Denemeleri",
+    "Hız ve Renk Yayınları TYT Biyoloji 40 x 6 Denemeleri",
+    "Hız ve Renk Yayınları TYT Coğrafya 45 x 5 Denemeleri",
+    "Hız ve Renk Yayınları TYT Matematik 15 x 40 Denemeleri",
+    "Hız ve Renk Yayınları TYT Tarih 45 x 5 Denemeleri",
+    "Hız ve Renk Yayınları TYT Türkçe 15 x 40 Denemeleri",
+    "Kafa Dengi Yayınları TYT Kimya 40 lı Branş Denemesi",
+    "Kafa Dengi Yayınları TYT Biyoloji 40 lı Branş Denemesi",
+    "Kafa Dengi Yayınları TYT Fizik 40 lı Branş Denemesi",
+    "Kafa Dengi Yayınları TYT Matematik 12 li Branş Denemesi",
+    "Kafa Dengi Yayınları TYT Türkçe 12 li Branş Denemesi",
+    "Kafa Dengi Yayınları AYT Biyoloji 30 lu Deneme",
+    "Kafa Dengi Yayınları AYT Fizik 30 lu Deneme",
+    "Kafa Dengi Yayınları AYT Kimya 30 lu Deneme",
+    "Kafa Dengi Yayınları AYT Matematik 12 li Deneme",
+    ("Tonguç Akademi AYT Fizik Branş Denemeleri", 112),
+    ("Tonguç Akademi AYT Matematik Branş Denemeleri", 160),
+    ("Tonguç Akademi TYT Matematik Branş Denemeleri", 152),
+    ("Tonguç Akademi TYT Türkçe Branş Denemeleri", 144),
+    "ÜçDörtBeş Yayınları AYT Biyoloji 20 Deneme",
+    "ÜçDörtBeş Yayınları AYT Fizik 20 Deneme",
+    "ÜçDörtBeş Yayınları AYT Kimya 20 Deneme",
+    "ÜçDörtBeş Yayınları AYT Matematik 10 lu Deneme",
+    "ÜçDörtBeş Yayınları TYT Biyoloji 30 Deneme",
+    "ÜçDörtBeş Yayınları TYT Fizik 30 Deneme",
+    "ÜçDörtBeş Yayınları TYT Kimya 30 Deneme",
+    "ÜçDörtBeş Yayınları TYT Matematik 10 lu Deneme",
+    "ÜçDörtBeş Yayınları TYT Türkçe 12 Deneme",
+    "ÜçDörtBeş Yayınları Paragraf 20 Adet Denemesi",
+    "A Yayınları AYT Matematik BekoSistem Matmaster 10 lu Deneme",
+    "A Yayınları TYT Matematik Matmaster 10 Deneme",
+    "A Yayınları TYT Türkçe Bekosistem 10x40 Deneme",
+    "Alan Yayınları TYT Paragraf Konu Özetli 20 x 20 Deneme Kampı",
 ]
 
 # (sınav, ders anahtar sözcüğü) -> uygulamadaki grup. Sıra önemli: önce özel olanlar.
@@ -114,9 +181,11 @@ TRMAP = str.maketrans('çğıöşüÇĞİÖŞÜ', 'cgiosuCGIOSU')
 def grup(ad):
     low = ad.lower()
     m = re.search(r'\b(TYT|AYT)\b', ad)
-    if not m:
+    if not m and 'paragraf' not in low:
         return None
-    exam = m.group(1)
+    exam = m.group(1) if m else 'TYT'
+    if re.search(r'soru bankası|genel deneme|ders platosu', low):
+        return None
     for rx, g, exams in DERS:
         if exam in exams and re.search(rx, low):
             if g is None:
@@ -129,9 +198,9 @@ def sayilar(ad, g, sayfa=None):
     m = re.search(r'(\d+)\s*[xX×]\s*(\d+)', ad)
     if m:
         return int(m.group(1)), int(m.group(2))
-    m = re.search(r'(\d+)\s*[\'’]?\s*(l[ıiuü])\b', ad) or re.search(r'\b(\d+)\s+Deneme\b', ad)
+    m = (re.search(r'(\d+)\s*[\'’]?\s*(l[ıiuü])\b', ad) or re.search(r'\b(\d+)\s+(Adet\s+|Branş\s+)?Deneme', ad))
     if m:
-        return int(m.group(1)), SORU[g]
+        return int(m.group(1)), 20 if 'paragraf' in ad.lower() else SORU[g]
     if sayfa and g in SAYFA:
         n = sayfa / SAYFA[g]
         return min(YAYGIN, key=lambda y: (abs(y - n), -y)), SORU[g]
@@ -139,8 +208,8 @@ def sayilar(ad, g, sayfa=None):
 
 
 def kisa(ad):
-    ad = re.sub(r'\s+Yayınları\b', '', ad).replace('ÜçDörtBeş', '345')
-    ad = re.sub(r'\s+Güncel Baskı$', '', ad)
+    ad = re.sub(r'(?<=..)\s+Yayınları\b', '', ad).replace('ÜçDörtBeş', '345')
+    ad = re.sub(r'\s+Güncel Baskı$|\s+Video Çözümlü\b', '', ad)
     ad = re.sub(r'\s+', ' ', ad).strip()
     return ad[:80]
 
