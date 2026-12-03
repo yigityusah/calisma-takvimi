@@ -847,7 +847,23 @@ window.FBLOGOUT=async()=>{const f=await fb();if(f)await f.A.signOut(f.auth);loca
 /* ---- yapay zeka zinciri ---- */
 const KEYS='ai-keys';
 const getKeys=()=>{try{return JSON.parse(localStorage.getItem(KEYS)||'{}')||{}}catch(e){return {}}};
-window.AIKEYS=getKeys;window.AISET=k=>{try{localStorage.setItem(KEYS,JSON.stringify(k))}catch(e){}};
+/* anahtarlar hesapla da eşitlenir (users/{uid}/gizli/ai): Google ile giriş yapılan her cihaza gelir */
+const KT='ai-keys-t',keysT=()=>{try{return +(localStorage.getItem(KT)||0)}catch(e){return 0}};
+const setLocal=(k,t)=>{try{localStorage.setItem(KEYS,JSON.stringify(k));localStorage.setItem(KT,String(t))}catch(e){}};
+async function keyDoc(){const f=await (window.FB||fb)();if(!f||!f.user)return null;return {f,ref:f.F.doc(f.db,'users',f.user.uid,'gizli','ai')}}
+async function pushKeys(){try{const d=await keyDoc();if(!d)return false;await d.f.F.setDoc(d.ref,{k:getKeys(),t:keysT()||Date.now()});return true}catch(e){console.warn('ai-keys push',e);return false}}
+const full=o=>Object.fromEntries(Object.entries(o||{}).filter(([,v])=>v));
+async function pullKeys(){try{const d=await keyDoc();if(!d)return;const s=await d.f.F.getDoc(d.ref),L=getKeys(),lt=keysT(),R=s.exists()?(s.data()||{}):null,rt=R?+R.t||0:0;
+    let next=null;
+    if(!R){if(Object.keys(full(L)).length){if(!lt)setLocal(L,Date.now());await pushKeys()}return}
+    if(!lt){next={...full(R.k),...Object.fromEntries(Object.entries(full(L)).filter(([p])=>!(R.k||{})[p]))}}
+    else if(rt>lt)next=R.k||{};
+    else if(lt>rt){await pushKeys();return}
+    if(next&&JSON.stringify(next)!==JSON.stringify(L)){const t=!lt&&JSON.stringify(next)!==JSON.stringify(R.k||{})?Date.now():rt;setLocal(next,t);if(t!==rt)await pushKeys();
+      try{window.AI&&AI.limits&&AI.limits().then(l=>{window.SLIM_SET&&SLIM_SET(l)}).catch(()=>{})}catch(e){}}
+    else if(next&&!lt)setLocal(L,rt)}catch(e){console.warn('ai-keys pull',e)}}
+window.AIKEYS=getKeys;window.AISET=k=>{setLocal(k,Date.now());pushKeys()};window.AIPULL=pullKeys;
+setTimeout(()=>{pullKeys()},1200);
 const PROV=[['gemini','Gemini'],['groq','Groq'],['openrouter','OpenRouter'],['openai','OpenAI']];window.AIPROV=PROV;
 const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.onerror=j;f.readAsDataURL(b)});
 const parseJ=t=>{t=String(t||'').replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'');const a=t.indexOf('{'),z=t.lastIndexOf('}');if(a<0||z<a)throw new Error('JSON yok');return JSON.parse(t.slice(a,z+1))};
@@ -923,7 +939,7 @@ window.claude={use:async n=>{
 /* ---- ayarlar kutuları ---- */
 window.PWA_BOXES=()=>{const k=getKeys();return '<div class="box" id="acbox"><h3>Hesap ve eşitleme</h3><p class="hint" style="margin:0" id="acst">Kontrol ediliyor…</p><div class="row" id="acbtns"></div>'+
   '<details><summary class="hint">Firebase ayarı</summary><p class="hint">Firebase konsolundaki firebaseConfig kodunu yapıştır.</p><textarea id="fbcfg" rows="5" style="width:100%;font:inherit;font-size:.8rem;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink)">'+(cfg?JSON.stringify(cfg,null,1).replace(/</g,'&lt;'):'')+'</textarea><div class="row"><button class="btn sm" id="fbsave">Kaydet</button>'+(cfg&&!FB_EMBED?'<button class="btn sm" id="fbclear">Kaldır</button>':'')+'</div></details></div>'+
-  '<div class="box" id="aibox"><h3>Yapay zekâ</h3><p class="hint" style="margin:0">Karne ve kitap içindekileri okumak için kullanılır. Anahtarlar sadece bu cihazda saklanır. Sırayla denenir: biri kotasını doldurursa ya da hata verirse sıradakine geçilir.</p>'+
+  '<div class="box" id="aibox"><h3>Yapay zekâ</h3><p class="hint" style="margin:0">Karne ve kitap içindekileri okumak için kullanılır. Anahtarlar bu cihazda ve Google ile giriş yaptıysan hesabında saklanır; böylece giriş yaptığın her cihaza kendiliğinden gelir. Sırayla denenir: biri kotasını doldurursa ya da hata verirse sıradakine geçilir.</p>'+
   PROV.map(([p,n],i)=>'<label class="aik"><span>'+(i+1)+'. '+n+(p==='openai'?' <small>(ücretli)</small>':'')+'</span><input type="password" autocomplete="off" data-aik="'+p+'" value="'+(k[p]||'').replace(/"/g,'&quot;')+'" placeholder="API anahtarı"><button class="btn sm" data-ait="'+p+'">Test</button><small class="hint" data-aires="'+p+'"></small></label>').join('')+
   '<details><summary class="hint">Model seçimi (isteğe bağlı)</summary><p class="hint">Boş bırakırsan en iyi ücretsiz model otomatik seçilir.</p>'+PROV.map(([p,n])=>'<label class="aik"><span>'+n+' modeli</span><input type="text" data-aim="'+p+'Model" value="'+(k[p+'Model']||'').replace(/"/g,'&quot;')+'" placeholder="otomatik"></label>').join('')+'</details></div>'};
 window.PWA_WIRE=()=>{
