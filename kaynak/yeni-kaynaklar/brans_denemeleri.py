@@ -139,6 +139,65 @@ KITAPLAR = [
     "A Yayınları TYT Matematik Matmaster 10 Deneme",
     "A Yayınları TYT Türkçe Bekosistem 10x40 Deneme",
     "Alan Yayınları TYT Paragraf Konu Özetli 20 x 20 Deneme Kampı",
+    # öneriler: videolarını izlediğin hocalar + Limit, Okyanus, Aydın, Esen, Toprak; geometri denemeleri
+    "Eyüp Boncuk AYT Geometri Video Çözümlü 10'lu Deneme Sınavı",
+    "Eyüp Boncuk AYT Matematik Video Çözümlü 10'lu Deneme Sınavı",
+    "Eyüp Boncuk TYT Matematik Video Çözümlü 12'li Deneme Sınavı",
+    "Eyüp Boncuk TYT Matematik Zor Seviye 5'li Deneme Sınavı",
+    "Özcan Aykın AYT Fizik Tamamı Video Çözümlü 14 Deneme",
+    "Özcan Aykın TYT Fizik Tamamı Video Çözümlü 30 Deneme",
+    "ProFizik Yayınları AYT Fizik Son Hamle 20 Deneme",
+    "ProFizik Yayınları TYT Fizik Son Hamle 20 Deneme",
+    {'ad': 'Orijinal TYT AYT Geometri Denemeleri · TYT kısmı', 'g': 'TYT-AYT Geometri', 'n': 26, 'q': 10},
+    {'ad': 'Orijinal TYT AYT Geometri Denemeleri · AYT kısmı', 'g': 'TYT-AYT Geometri', 'n': 18, 'q': 10},
+    "Paraf Yayınları TYT AYT IQ Geometri Video Çözümlü 30 Deneme",
+    "Çap Yayınları TYT AYT Geometri 10 X 10 Up Deneme",
+    "Krallar Karması TYT AYT Geometri 10 x 24 Branş Denemesi",
+    "Paraf Yayınları TYT Matematik Elit Karma 10 Deneme",
+    "Paraf Yayınları TYT Türkçe Elit Karma 10 Deneme",
+    "Benim Hocam AYT Matematik Yapay Zeka 10 Deneme",
+    "Benim Hocam Yayınları TYT Yapay Zekâ Biyoloji 40 Deneme",
+    "Limit Yayınları AYT 25 li Biyoloji Deneme",
+    "Limit Yayınları AYT Fizik 25 x 14 Denemeleri",
+    "Limit Yayınları AYT Matematik 15x40 Video Çözümlü Denemeleri",
+    "Limit Yayınları TYT 50 li Fizik Denemeleri",
+    "Limit Yayınları TYT Biyoloji 50x6 Denemeleri",
+    "Limit Yayınları TYT Matematik 15x40 Denemeleri",
+    "Limit Yayınları TYT Paragraf 25 X 25 Denemeleri",
+    "Limit Yayınları TYT Türkçe 15 X 40 Denemeleri",
+    "Okyanus Yayınları TYT Biyoloji Iceberg 36 Deneme",
+    "Okyanus Yayınları TYT Fizik Iceberg 36 Deneme",
+    "Okyanus Yayınları TYT Kimya Iceberg 36 Deneme",
+    "Okyanus Yayınları TYT Matematik Iceberg 12 Deneme",
+    "Okyanus Yayınları TYT Paragraf Iceberg 12 Deneme",
+    "Okyanus Yayınları TYT Türkçe Iceberg 12 Deneme",
+    "Okyanus Yayınları TYT Tarih Iceberg 36 Deneme",
+    "Okyanus Yayınları TYT Coğrafya Iceberg 36 Deneme",
+    "Okyanus Yayınları AYT Biyoloji İceberg 24 Denemesi",
+    "Okyanus Yayınları AYT Fizik 24 İceberg Denemesi",
+    "Okyanus Yayınları AYT Kimya 24 İceberg Denemesi",
+    "Okyanus Yayınları AYT Matematik 12 İceberg Denemesi",
+    "Okyanus Yayınları AYT 30 Biyoloji Denemesi",
+    "Okyanus Yayınları TYT Master 15 Matematik Denemeleri",
+    "Okyanus Yayınları TYT Master 15 Türkçe Denemeleri",
+    "Okyanus Yayınları TYT Matematik 20 Denemesi",
+    "Aydın Yayınları AYT Biyoloji 24 Deneme",
+    "Aydın Yayınları TYT Biyoloji 40 lı Deneme",
+    "Aydın Yayınları AYT Kimya 30 Video Çözümlü Deneme",
+    "Aydın Yayınları AYT Matematik 10 Deneme",
+    "Aydın Yayınları TYT Kimya 40 Deneme",
+    "Aydın Yayınları TYT Matematik Matşef 12 Deneme",
+    "Aydın Yayınları TYT Paragraf ETAP 20 x 25 Deneme",
+    "Aydın Yayınları TYT Türkçe 10 Deneme",
+    "Esen Yayınları AYT Biyoloji 30 lu Deneme",
+    "Esen Yayınları AYT Fizik 30 lu Deneme",
+    "Esen Yayınları AYT Kimya 30 lu Deneme",
+    ("Toprak Yayınları AYT Matematik Branş Denemeleri", 136),
+    ("Toprak Yayınları TYT Biyoloji Branş Denemeleri", 96),
+    ("Toprak Yayınları TYT Fizik Branş Denemeleri", 96),
+    ("Toprak Yayınları TYT Kimya Branş Denemeleri", 96),
+    ("Toprak Yayınları TYT Matematik Branş Denemeleri", 120),
+    ("Toprak Yayınları TYT Türkçe Branş Denemeleri", 112),
 ]
 
 # (sınav, ders anahtar sözcüğü) -> uygulamadaki grup. Sıra önemli: önce özel olanlar.
@@ -198,7 +257,7 @@ def sayilar(ad, g, sayfa=None):
     m = re.search(r'(\d+)\s*[xX×]\s*(\d+)', ad)
     if m:
         return int(m.group(1)), int(m.group(2))
-    m = (re.search(r'(\d+)\s*[\'’]?\s*(l[ıiuü])\b', ad) or re.search(r'\b(\d+)\s+(Adet\s+|Branş\s+)?Deneme', ad))
+    m = (re.search(r'(\d+)\s*[\'’]?\s*(l[ıiuü])\b', ad) or re.search(r'\b(\d+)\s+(?:[^\s\d]+\s+){0,2}Deneme', ad))
     if m:
         return int(m.group(1)), 20 if 'paragraf' in ad.lower() else SORU[g]
     if sayfa and g in SAYFA:
@@ -209,7 +268,7 @@ def sayilar(ad, g, sayfa=None):
 
 def kisa(ad):
     ad = re.sub(r'(?<=..)\s+Yayınları\b', '', ad).replace('ÜçDörtBeş', '345')
-    ad = re.sub(r'\s+Güncel Baskı$|\s+Video Çözümlü\b', '', ad)
+    ad = re.sub(r'\s+Güncel Baskı$|\s+(Tamamı\s+)?Video Çözümlü\b', '', ad)
     ad = re.sub(r'\s+', ' ', ad).strip()
     return ad[:80]
 
@@ -222,6 +281,9 @@ def slug(s):
 def kaynaklar():
     out, atla = [], []
     for ad in KITAPLAR:
+        if isinstance(ad, dict):   # adından çıkarılamayan, elle yazılan kitap
+            out.append(kitap(ad['ad'], ad['g'], ad['n'], ad['q']))
+            continue
         ad, sayfa = ad if isinstance(ad, tuple) else (ad, None)
         if ad.startswith(ISTEMEZ):
             atla.append((ad, 'popüler değil'))
@@ -231,12 +293,15 @@ def kaynaklar():
         if not g or not n:
             atla.append((ad, 'ders uygulamada yok' if not g else 'deneme sayısı adında yok'))
             continue
-        dn, q = n
-        dk = max(5, int(round(q * DKQ[g] / 5.0)) * 5)
-        sp = g.index(' ')
-        out.append({'id': 'brd-' + slug(kisa(ad)), 'type': 'den', 'exam': g[:sp], 'ders': g[sp + 1:], 'name': kisa(ad),
-                    'items': [['Denemeler', 'Deneme %d' % (i + 1), '', q, 'Branş Deneme', '', {'dk': dk}] for i in range(dn)]})
+        out.append(kitap(ad, g, *n))
     return out, atla
+
+
+def kitap(ad, g, dn, q):
+    dk = max(5, int(round(q * DKQ[g] / 5.0)) * 5)
+    sp = g.index(' ')
+    return {'id': 'brd-' + slug(kisa(ad)), 'type': 'den', 'exam': g[:sp], 'ders': g[sp + 1:], 'name': kisa(ad),
+            'items': [['Denemeler', 'Deneme %d' % (i + 1), '', q, 'Branş Deneme', '', {'dk': dk}] for i in range(dn)]}
 
 
 if __name__ == '__main__':
