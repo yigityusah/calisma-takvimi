@@ -50,6 +50,28 @@ KITAPLAR = [
     "Çap TYT Paragraf 15 x 24 Branş Denemesi",
     "Dersia Yayınları AYT XXL Edebiyat Branş Denemeleri Güncel Baskı",
     "Dersia Yayınları XXL TYT Türkçe Branş Denemeleri Güncel Baskı",
+    # adında deneme sayısı yazmayanlar: (ad, sayfa sayısı) -> sayı sayfadan tahmin edilir
+    ("ÜçDörtBeş Yayınları AYT Edebiyat Branş Denemeleri", 136),
+    ("ÜçDörtBeş Yayınları AYT Matematik Branş Denemeleri", 176),
+    ("ÜçDörtBeş Yayınları AYT Tarih Branş Denemeleri", 128),
+    ("ÜçDörtBeş Yayınları TYT Biyoloji Branş Denemeleri", 120),
+    ("ÜçDörtBeş Yayınları TYT Fizik Branş Denemeleri", 128),
+    ("ÜçDörtBeş Yayınları TYT Kimya Branş Denemeleri", 120),
+    ("ÜçDörtBeş Yayınları TYT Matematik Branş Denemeleri", 160),
+    ("ÜçDörtBeş Yayınları TYT Türkçe Branş Denemeleri", 144),
+    ("Apotemi Yayınları AYT Biyoloji Branş Denemeleri", 120),
+    ("Apotemi Yayınları AYT Fizik Branş Denemeleri", 120),
+    ("Apotemi Yayınları AYT Kimya Branş Denemeleri", 128),
+    ("Apotemi Yayınları AYT Matematik Branş Denemeleri", 160),
+    ("Apotemi Yayınları TYT Fen Bilimleri Branş Denemeleri", 136),
+    ("Apotemi Yayınları TYT Matematik Branş Denemeleri", 144),
+    ("Apotemi Yayınları TYT Sosyal Bilimler Branş Denemeleri", 112),
+    ("Apotemi Yayınları TYT Türkçe Branş Denemeleri", 152),
+    ("3D Yayınları AYT Biyoloji Simülasyon Denemeleri", 96),
+    ("3D Yayınları AYT Fizik Simülasyon Denemeleri", 96),
+    ("3D Yayınları AYT Kimya Simülasyon 24 Deneme", 96),
+    ("3D Yayınları AYT Matematik Simülasyon 10 lu Denemeleri", 160),
+    ("3D Yayınları TYT Biyoloji Simülasyon 48 Deneme", 96),
 ]
 
 # (sınav, ders anahtar sözcüğü) -> uygulamadaki grup. Sıra önemli: önce özel olanlar.
@@ -80,6 +102,12 @@ DKQ = {'TYT Türkçe': 1.0, 'TYT Matematik': 1.5, 'TYT-AYT Geometri': 1.5, 'TYT 
 # Yalnız popüler yayınlar ve sevilen öğretmen markaları: bunlarla başlayan kitaplar eklenmez
 ISTEMEZ = ('Birey', 'Altın Karma', 'Alternatif')
 
+# sayfa sayısından deneme sayısı tahmini: bir denemenin kaç sayfa tuttuğu (Bilgi Sarmal kitaplarından:
+# ör. TYT Matematik 15 x 40 = 240 sayfa -> 16 sayfa). Sonuç yaygın sayılara yuvarlanır.
+SAYFA = {'TYT Türkçe': 16, 'TYT Matematik': 16, 'TYT-AYT Geometri': 12, 'TYT Fizik': 3, 'TYT Kimya': 3, 'TYT Biyoloji': 3,
+         'TYT Tarih': 3, 'TYT Coğrafya': 2, 'AYT Matematik': 16, 'AYT Fizik': 5, 'AYT Kimya': 5, 'AYT Biyoloji': 4.5}
+YAYGIN = [5, 6, 8, 10, 12, 15, 20, 24, 25, 30, 40, 45, 48, 50]
+
 TRMAP = str.maketrans('çğıöşüÇĞİÖŞÜ', 'cgiosuCGIOSU')
 
 
@@ -97,18 +125,21 @@ def grup(ad):
     return None
 
 
-def sayilar(ad, g):
+def sayilar(ad, g, sayfa=None):
     m = re.search(r'(\d+)\s*[xX×]\s*(\d+)', ad)
     if m:
         return int(m.group(1)), int(m.group(2))
-    m = re.search(r'(\d+)\s*[\'’]?\s*(l[ıiuü])\b', ad)
+    m = re.search(r'(\d+)\s*[\'’]?\s*(l[ıiuü])\b', ad) or re.search(r'\b(\d+)\s+Deneme\b', ad)
     if m:
         return int(m.group(1)), SORU[g]
+    if sayfa and g in SAYFA:
+        n = sayfa / SAYFA[g]
+        return min(YAYGIN, key=lambda y: (abs(y - n), -y)), SORU[g]
     return None
 
 
 def kisa(ad):
-    ad = re.sub(r'\s+Yayınları\b', '', ad)
+    ad = re.sub(r'\s+Yayınları\b', '', ad).replace('ÜçDörtBeş', '345')
     ad = re.sub(r'\s+Güncel Baskı$', '', ad)
     ad = re.sub(r'\s+', ' ', ad).strip()
     return ad[:80]
@@ -122,11 +153,12 @@ def slug(s):
 def kaynaklar():
     out, atla = [], []
     for ad in KITAPLAR:
+        ad, sayfa = ad if isinstance(ad, tuple) else (ad, None)
         if ad.startswith(ISTEMEZ):
             atla.append((ad, 'popüler değil'))
             continue
         g = grup(ad)
-        n = g and sayilar(ad, g)
+        n = g and sayilar(ad, g, sayfa)
         if not g or not n:
             atla.append((ad, 'ders uygulamada yok' if not g else 'deneme sayısı adında yok'))
             continue
