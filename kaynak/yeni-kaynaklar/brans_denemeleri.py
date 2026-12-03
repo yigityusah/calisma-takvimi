@@ -1,5 +1,5 @@
 """Branş deneme kitapları: kitap adından deneme ve soru sayısı çıkarılıp sources_all.json'a eklenir
-(aynı id varsa değiştirilir). Adlar kullanıcının StudyTracker'daki kitap aramasından kopyaladığı listeden.
+(betiğin eklediği brd- kitapları her çalışmada baştan yazılır). Adlar kullanıcının StudyTracker'daki kitap aramasından kopyaladığı listeden.
 
 Ad içinde "10 x 40" → 10 deneme, 40 soru; "15 li" → 15 deneme, soru sayısı dersin olağan sayısı.
 Uygulamada karşılığı olmayan dersler (Fen/Sosyal Bilimler karması, AYT Edebiyat, AYT Coğrafya) ve
@@ -77,6 +77,9 @@ DKQ = {'TYT Türkçe': 1.0, 'TYT Matematik': 1.5, 'TYT-AYT Geometri': 1.5, 'TYT 
        'TYT Tarih': 1.0, 'TYT Coğrafya': 1.0, 'TYT Felsefe': 1.0, 'TYT Din Kültürü': 1.0,
        'AYT Matematik': 1.875, 'AYT Fizik': 1.5, 'AYT Kimya': 1.5, 'AYT Biyoloji': 1.5}
 
+# Yalnız popüler yayınlar ve sevilen öğretmen markaları: bunlarla başlayan kitaplar eklenmez
+ISTEMEZ = ('Birey', 'Altın Karma', 'Alternatif')
+
 TRMAP = str.maketrans('çğıöşüÇĞİÖŞÜ', 'cgiosuCGIOSU')
 
 
@@ -119,6 +122,9 @@ def slug(s):
 def kaynaklar():
     out, atla = [], []
     for ad in KITAPLAR:
+        if ad.startswith(ISTEMEZ):
+            atla.append((ad, 'popüler değil'))
+            continue
         g = grup(ad)
         n = g and sayilar(ad, g)
         if not g or not n:
@@ -137,8 +143,7 @@ if __name__ == '__main__':
     path = os.path.join(here, '..', 'sources_all.json')
     src = json.load(open(path))
     yeni, atla = kaynaklar()
-    ids = {x['id'] for x in yeni}
-    src = [s for s in src if s['id'] not in ids] + yeni
+    src = [s for s in src if not s['id'].startswith('brd-')] + yeni   # bu betiğin kitapları baştan yazılır
     json.dump(src, open(path, 'w'), ensure_ascii=False, separators=(',', ':'))
     for x in yeni:
         print('+', x['exam'], x['ders'], '|', x['name'], '|', len(x['items']), 'x', x['items'][0][3], '|', x['items'][0][6]['dk'], 'dk')
