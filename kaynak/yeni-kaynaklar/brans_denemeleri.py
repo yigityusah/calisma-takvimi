@@ -198,6 +198,12 @@ KITAPLAR = [
     ("Toprak Yayınları TYT Kimya Branş Denemeleri", 96),
     ("Toprak Yayınları TYT Matematik Branş Denemeleri", 120),
     ("Toprak Yayınları TYT Türkçe Branş Denemeleri", 112),
+    # konu denemeleri (istek üzerine). Soru sayısı adında yok: sayfadan tahmin (AYT Matematikte ~2,5 soru/sayfa)
+    {'ad': 'Mert Hoca AYT TİLT 30 lu Deneme (Trigonometri, İntegral, Limit, Türev)', 'g': 'AYT Matematik', 'n': 30, 'q': 12},
+    {'ad': 'Barış TYT AYT Geometri Denemeleri · TYT kısmı', 'g': 'TYT-AYT Geometri', 'n': 10, 'q': 10},
+    {'ad': 'Barış TYT AYT Geometri Denemeleri · AYT kısmı', 'g': 'TYT-AYT Geometri', 'n': 10, 'q': 10},
+    {'ad': 'Barış AYT Matematik Trigonometri Limit Türev İntegral Konu Denemeleri', 'g': 'AYT Matematik', 'n': 16, 'q': 12},  # tahmini (80 sayfa)
+    {'ad': 'Barış TYT AYT Geometri Üçgenler Dörtgenler Konu Denemeleri', 'g': 'TYT-AYT Geometri', 'n': 16, 'q': 10},       # tahmini (80 sayfa)
 ]
 
 # (sınav, ders anahtar sözcüğü) -> uygulamadaki grup. Sıra önemli: önce özel olanlar.
