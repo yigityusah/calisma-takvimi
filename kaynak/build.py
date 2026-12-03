@@ -8,7 +8,7 @@ head,body=cal[:i],cal[i:]
 shim=open('shim.js').read()
 if fb: shim=shim.replace('/*FBCFG*/null',json.dumps(json.load(open(fb))))
 base="""<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-title" content="Makoç"><meta name="application-name" content="Makoç"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-title" content="Makoç"><meta name="application-name" content="Makoç"><link rel="manifest" href="manifest.webmanifest"><script>/* Samsung Internet'in uygulama paketleyicisi Paylaş hedefli bildirimi kuramıyor: ona Paylaş'sız bildirim ver */if(/SamsungBrowser/i.test(navigator.userAgent)){var _mf=document.querySelector('link[rel=manifest]');if(_mf)_mf.href='manifest-sb.webmanifest'}</script><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0}img{max-width:100%}</style>
 """
 tail="""<script>window.SLIM_SET=l=>{SLIM=l;if(view==='den')render()};
@@ -16,7 +16,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 out=base+head+'\n</head><body>\n<script>'+shim+'</script>'+body+tail+'\n</body></html>'
 os.makedirs('dist',exist_ok=True)
 open('dist/index.html','w').write(out)
-for f in ['sw.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png']:
+for f in ['sw.js','manifest.webmanifest','manifest-sb.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png']:
     open('dist/'+f,'wb').write(open(f,'rb').read())
 open('dist/.nojekyll','w').write('')
 print(len(out))
