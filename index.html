@@ -1039,6 +1039,8 @@ function dkey(t){return t.cat==='gd'?(t.exam||'TYT')+' Deneme':t.ders?(t.exam?t.
 function dcolor(k){if(!k)return 'var(--c-ser)';const keys=[...new Set([...SRCG0,...Object.keys(MUF)])];let i=keys.indexOf(k);
   if(i<0){let h=0;for(const c of k)h=(h*31+c.charCodeAt(0))>>>0;i=keys.length+h%PAL.length}return PAL[i%PAL.length]}
 const spent=t=>t.done?(t.actual!=null?+t.actual:+t.dk||0):(+t.pact||0);
+/* günün planındaki payı: biten görevde harcanan süre, bitmeyende planlanan süre (yarım görevde çalışılan kısım zaten bunun içinde) */
+const planMin=t=>t.done?spent(t):Math.max(+t.dk||0,+t.pact||0);
 /* ---------- kişisel hız: ders bazında, bitmiş görevlerden ---------- */
 let _spd=null;
 function estOf(t){if(+t.est>0)return +t.est;const its=(t.refs||[]).map(r=>ITEM[r]).filter(Boolean);
@@ -1117,7 +1119,7 @@ function monday(s){const d=parse(s);const w=(d.getDay()+6)%7;d.setDate(d.getDate
 function renderWeek(){
   if(!weekStart)weekStart=monday(cur);
   const W=dayWork(),goal=S.target*60||480,sh=m=>m>=60?nf1(m/60)+' s':Math.round(m)+' dk';
-  let h='';for(let i=0;i<7;i++){const d=addD(weekStart,i),ts=dayTasks(d),tot=ts.reduce((a,t)=>a+(+t.dk||0),0),dn=ts.length&&ts.every(t=>t.done),w=W[d]||0;
+  let h='';for(let i=0;i<7;i++){const d=addD(weekStart,i),ts=dayTasks(d),tot=ts.reduce((a,t)=>a+planMin(t),0),dn=ts.length&&ts.every(t=>t.done),w=W[d]||0;
     h+='<button class="day'+(d===today?' today':'')+(d===cur?' cur':'')+(dn?' full':'')+(w>0&&!dn?' wk':'')+'" data-d="'+d+'" style="--pg:'+Math.min(1,w/goal).toFixed(3)+'"><span class="dn">'+DN[i]+'</span><span class="dd num">'+parse(d).getDate()+'</span><span class="dm num">'+(tot?sh(tot):'')+'</span></button>'}
   $('days').innerHTML=h;
   const a=parse(weekStart),b=parse(addD(weekStart,6));
@@ -1133,7 +1135,7 @@ let monthOpen=false,monthCur=null;try{monthOpen=localStorage.getItem('mk-mo')===
 const mEnd=ym=>{const [y,m]=ym.split('-').map(Number);return iso(new Date(y,m,0))};
 const mShift=(ym,n)=>{const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
 function renderMonth(){const first=monthCur+'-01',last=mEnd(monthCur),start=monday(first),goal=S.target*60;let end=monday(last);end=addD(end,6);
-  const by={};Object.values(T).forEach(t=>{if(t.date<start||t.date>end)return;const o=by[t.date]||(by[t.date]={p:0,s:0,n:0,d:0});o.p+=+t.dk||0;o.s+=spent(t);o.n++;if(t.done)o.d++});
+  const by={};Object.values(T).forEach(t=>{if(t.date<start||t.date>end)return;const o=by[t.date]||(by[t.date]={p:0,s:0,n:0,d:0});o.p+=planMin(t);o.s+=spent(t);o.n++;if(t.done)o.d++});
   let P=0,Sp=0,busy=0,days=0,h='<div class="mhd"><button class="nav" id="mprev" aria-label="Önceki ay">‹</button><span class="mtot num"></span><button class="nav" id="mnext" aria-label="Sonraki ay">›</button></div><div class="mgrid" role="grid">'+DN.map(x=>'<span class="mdn">'+x+'</span>').join('');
   for(let d=start;d<=end;d=addD(d,1)){const o=by[d]||{p:0,s:0,n:0,d:0},inM=d>=first&&d<=last,r=goal?o.p/goal:0,l=!o.p?0:r<=.25?1:r<=.5?2:r<=.85?3:4;
     if(inM){P+=o.p;Sp+=o.s;days++;if(o.p)busy++}
@@ -1175,7 +1177,7 @@ function renderHead(){const el=$('hchips');if(!el)return;const W=dayWork(),yk=S.
     ch('',IC.w,nf1(wk/60)+' sa','bu hafta','Bu hafta çalıştığın süre')}
 function renderDay(){
   renderCarry();renderHead();
-  const ts=dayTasks(cur),dn=ts.reduce((a,t)=>a+spent(t),0),tot=dn+ts.filter(t=>!t.done).reduce((a,t)=>a+(+t.dk||0),0),goal=S.target*60,sc=Math.max(goal,tot);
+  const ts=dayTasks(cur),dn=ts.reduce((a,t)=>a+spent(t),0),tot=ts.reduce((a,t)=>a+planMin(t),0),goal=S.target*60,sc=Math.max(goal,tot);
   const left=goal-tot,pg=goal?Math.min(1,dn/goal):0,nd=ts.filter(t=>t.done).length;
   $('sum').innerHTML='<div class="sumtop"><span class="pring sring" style="--p:'+pg+'"><span><b class="num">%'+Math.round(pg*100)+'</b><small>hedef</small></span></span>'+
     '<div class="sumt"><h2>'+esc(nice(cur))+(cur===today?' <span class="tday">Bugün</span>':'')+'</h2><div class="sumk num"><span><small>Plan</small><b>'+esc(fmt(tot))+'</b></span><span><small>Çalışılan</small><b>'+esc(fmt(dn))+'</b></span><span><small>Görev</small><b>'+nd+'/'+ts.length+'</b></span></div></div></div>'+
@@ -2352,7 +2354,7 @@ function renderWeekView(){
   if(!weekStart)weekStart=monday(cur);
   const days=[...Array(7)].map((_,i)=>addD(weekStart,i)),sun=days[6];
   const ts=Object.values(T).filter(t=>t.date>=days[0]&&t.date<=sun),oi=S.off>=0&&S.off<=6?+S.off:6,offD=days[oi];
-  const plan=ts.reduce((a,t)=>a+(+t.dk||0),0),done=ts.reduce((a,t)=>a+spent(t),0),open=ts.filter(t=>!t.done),gone=open.filter(t=>t.date<=today),movable=gone.filter(t=>t.date<offD);
+  const plan=ts.reduce((a,t)=>a+planMin(t),0),done=ts.reduce((a,t)=>a+spent(t),0),open=ts.filter(t=>!t.done),gone=open.filter(t=>t.date<=today),movable=gone.filter(t=>t.date<offD);
   const a=parse(days[0]),z=parse(sun);
   let h='<div class="vw"><div class="week"><button class="nav" id="wprev" aria-label="Önceki hafta">‹</button><h2 style="flex:1;text-align:center;font-size:1.05rem">'+a.getDate()+' '+MN[a.getMonth()]+' – '+z.getDate()+' '+MN[z.getMonth()]+'</h2><button class="nav" id="wnext" aria-label="Sonraki hafta">›</button></div>';
   const dsum=d=>ts.filter(t=>t.date===d).reduce((a,t)=>a+spent(t),0),dv=days.map(dsum),pastN=days.filter(d=>d<=today).length,avgN=days[0]>today?7:pastN||1;
@@ -2364,7 +2366,7 @@ function renderWeekView(){
     (movable.length?'<p class="hint" style="margin:0">'+(oi?GA[oi]+' öncesinde bitmeyen ':'')+movable.length+' görev ('+esc(fmt(movable.reduce((a,t)=>a+remDk(t),0)))+') var. Taşıdıkların '+GA[oi].toLocaleLowerCase('tr')+' günü de bitmezse ertesi gün kendiliğinden silinir; yaptığın kısım tamamlandı olarak kalır.</p><button class="btn primary" id="tosun">Bitmeyenleri '+GD[oi]+' taşı</button>':'<p class="hint" style="margin:0">'+(oi?GA[oi]+' gününe taşınacak görev yok.':'Pazartesi telafi günü; önceki günlerin bitmeyenleri için takvimdeki “Bugüne taşı”yı kullan.')+'</p>')+
     (gone.length?'<div class="dl">'+gone.sort((x,y)=>x.date<y.date?-1:1).map(t=>'<div><span><span class="dsw" style="--dc:'+dcolor(dkey(t))+'"></span>'+esc(t.title)+' <span class="m">· '+esc(CATS[t.cat])+'</span></span><span class="m">'+DN[(parse(t.date).getDay()+6)%7]+'</span><span class="num">'+esc(fmt(+t.dk||0))+'</span></div>').join('')+'</div>':'')+'</div>';
   // ders bazında
-  const by={};ts.forEach(t=>{const k=dkey(t)||'Diğer';const o=by[k]||(by[k]={p:0,d:0});o.p+=+t.dk||0;o.d+=spent(t)});
+  const by={};ts.forEach(t=>{const k=dkey(t)||'Diğer';const o=by[k]||(by[k]={p:0,d:0});o.p+=planMin(t);o.d+=spent(t)});
   const mx=Math.max(1,...Object.values(by).map(o=>Math.max(o.p,o.d)));
   h+='<div class="box"><h3>Ders bazında</h3>'+(Object.keys(by).length?Object.entries(by).sort((x,y)=>y[1].p-x[1].p).map(([k,o])=>'<div class="hrow"><span><span class="dsw" style="--dc:'+dcolor(k==='Diğer'?'':k)+'"></span>'+esc(k)+'</span><div class="t" title="Çalışılan / planlanan"><i style="width:'+(o.d/mx*100)+'%;background:'+dcolor(k==='Diğer'?'':k)+'"></i><i style="width:'+(Math.max(0,o.p-o.d)/mx*100)+'%;background:var(--line);filter:brightness(.85)"></i></div><span class="v num">'+esc(fmt(o.d))+' / '+esc(fmt(o.p))+'</span></div>').join(''):'<p class="hint" style="margin:0">Bu hafta görev yok.</p>')+'</div>';
   // son 8 hafta + tüm zamanlar
